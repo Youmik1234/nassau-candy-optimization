@@ -1,4 +1,4 @@
-nassau-candy-optimization
+Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor
 
 ### Data-Driven Factory Reallocation and Transportation Cost Optimization
 
