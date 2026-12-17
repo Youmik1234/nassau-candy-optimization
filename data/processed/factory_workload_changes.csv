@@ -1,0 +1,6 @@
+Factory,Current_Orders,Current_Units,Proposed_Orders,Proposed_Units,Order_Change,Unit_Change,Order_Change_Percent,Unit_Change_Percent
+Lot's O' Nuts,5692,21412,0,0,-5692,-21412,-100,-100
+Secret Factory,217,884,5909,22296,5692,21412,2623.041474654378,2422.1719457013573
+Sugar Shack,33,107,33,107,0,0,0,0
+The Other Factory,100,388,100,388,0,0,0,0
+Wicked Choccy's,4152,15863,4152,15863,0,0,0,0
