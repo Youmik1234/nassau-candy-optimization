@@ -1,141 +1,139 @@
-Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor
+# Factory Reallocation & Shipping Optimization Recommendation System
 
-### Data-Driven Factory Reallocation and Transportation Cost Optimization
+A data-driven case study using the Nassau Candy Distributor order-line dataset.
 
-## 📌 Project Overview
+## Project Overview
 
-This project focuses on analysing sales, profitability, geographical distribution and factory allocation to identify opportunities for improving supply chain efficiency.
+This project explores how sales, product demand, customer geography, and existing factory assignments can be combined to identify potential factory reallocation opportunities. It uses Python-based data analysis and geographic distance estimation to compare the existing allocation with a controlled what-if scenario.
 
-Using Python, Pandas, NumPy and data visualization techniques, the project evaluates customer locations, calculates distances between customers and factories, identifies the nearest alternative factories and estimates potential transportation cost savings.
+**This is a preliminary decision-support analysis, not a production-ready optimization system.** The geographic results are based on estimated straight-line distances and should not be interpreted as realized freight savings, road kilometres, delivery-time improvements, or emissions reductions.
 
-The ultimate goal is to support better business decisions through data-driven factory allocation and transportation optimization.
+## Research Objectives
 
-## 🎯 Project Objectives
+- Inspect and prepare the supplied order-line dataset.
+- Summarize sales, units, gross profit, cost, product demand, and customer distribution.
+- Explore product-level patterns using K-Means clustering as a descriptive technique.
+- Estimate straight-line distances between geocoded customer locations and project-specified factory locations.
+- Compare the baseline factory allocation with a controlled product-reassignment scenario.
+- Identify the operational information required before any reassignment could be implemented.
 
-- Analyse overall sales, profit and order performance.
-- Identify the most profitable regions and shipping modes.
-- Evaluate factory-wise and product-wise performance.
-- Analyse geographical distribution of customers.
-- Calculate distances between customer locations and factories.
-- Identify alternative factories that could reduce transportation distances.
-- Estimate potential transportation cost savings.
-- Develop business recommendations for factory reallocation.
+## Dataset at a Glance
 
-## 🛠️ Technologies Used
+| Measure | Result |
+|---|---:|
+| Order-line records | 10,194 |
+| Unique order IDs | 8,549 |
+| Unique customers | 5,044 |
+| Distinct products | 15 |
+| Total recorded sales | $141,783.63 |
+| Total units | 38,654 |
+| Total gross profit | $93,442.80 |
+| Total cost | $48,340.83 |
+| Geocoded customer locations | 655 |
+| Postal-level geocoding | 632 |
+| City-level fallback geocoding | 23 |
+| Project-specified factory locations | 5 |
 
-| Technology | Purpose |
-|---|---|
-| Python | Data analysis and processing |
-| Pandas | Data cleaning and manipulation |
-| NumPy | Numerical calculations |
-| Matplotlib | Data visualization |
-| Seaborn | Statistical visualization |
-| Geographical Coordinates | Distance calculations |
-| Google Colab | Development environment |
+The supplied data contains inconsistent dates: order dates fall in 2024–2025 while ship dates fall in 2026–2030. The resulting intervals range from 904 to 1,642 days, so these fields are not used to claim or predict actual shipping lead times.
 
-## 📊 Project Workflow
+## Methodology
 
-### 1. Data Cleaning and Preparation
-- Inspected the dataset and its structure.
-- Handled missing factory assignments.
-- Cleaned postal codes.
-- Prepared customer geographical information.
-- Validated the dataset before analysis.
+1. **Data inspection and preparation** – reviewed dataset dimensions, fields, data types, identifiers, numeric totals, missing information, and date ranges.
+2. **Exploratory data analysis** – summarized sales, units, gross profit, cost, product demand, and customer geography.
+3. **Product-level aggregation and clustering** – applied exploratory K-Means clustering to standardized product-level measures. There are only 15 product observations, so clusters are descriptive and should not be treated as validated business segments.
+4. **Geographic analysis** – used available customer coordinates and the Haversine formula to estimate great-circle distances to five project-specified factory points.
+5. **Scenario comparison** – compared the baseline allocation with a controlled scenario that reallocates three selected products from Lot's O' Nuts to Secret Factory.
+6. **Risk and feasibility interpretation** – assessed record-level distance outcomes and factory workload implications while documenting missing operational inputs.
 
-### 2. Exploratory Data Analysis (EDA)
-- Analysed sales and profit by shipping mode.
-- Evaluated regional sales and profitability.
-- Compared factory performance.
-- Examined product-wise sales and profit.
-- Studied customer demand across regions.
-
-### 3. Geographical Analysis
-- Identified customer locations using postal codes.
-- Processed geographical coordinates.
-- Integrated Canadian postal-code coordinates.
-- Achieved 100% customer coordinate coverage.
-- Calculated distances between customers and all five factories.
-
-### 4. Factory Distance Optimization
-- Identified the nearest factory for each customer record.
-- Compared current factory distances against alternative factory distances.
-- Calculated potential distance savings.
-- Measured potential distance reduction percentages.
-- Identified products with significant optimization opportunities.
-
-### 5. Financial Impact Analysis
-- Configured transportation cost assumptions.
-- Estimated transportation savings using shipment-based distance calculations.
-- Evaluated potential financial improvements.
-- Compared factory-wise financial impact.
-
-### 6. Final Factory Optimization
-- Evaluated factory compatibility.
-- Ranked product reallocation opportunities.
-- Identified opportunities requiring business approval.
-- Identified products that should retain their existing factory assignments.
-- Developed a final optimization summary.
-
-## 🔍 Key Project Findings
+## Key Scenario Results
 
 | Metric | Result |
 |---|---:|
-| Total Dataset Records | 10,194 |
-| Unique Products | 15 |
-| Factories Analysed | 5 |
-| Customer Coordinate Coverage | 100% |
-| Product-Factory Opportunities | 57 |
-| Potential Reallocation Opportunities | 49 |
-| Retain Current Factory Opportunities | 8 |
+| Records affected by the scenario | 5,692 |
+| Records with lower estimated distance | 3,760 |
+| Records with higher estimated distance | 1,932 |
+| Records retaining current factory | 4,502 |
+| Baseline aggregate estimated distance | 20,468,010 km |
+| Proposed aggregate estimated distance | 16,922,781 km |
+| Estimated distance difference | 3,545,229 km |
+| Aggregate estimated distance reduction | 17.32% |
+| Scenario coverage | 55.84% |
 
-### Important Business Insights
+The estimated distance difference is calculated from modelled straight-line distances across order-line records. It is **not** a measured reduction in truck kilometres, freight expenditure, transit time, fuel use, or emissions. Some records have increased estimated distance under the scenario.
 
-- Factory allocation can significantly influence transportation distances.
-- Several products have opportunities for reduced transportation distances through alternative factory assignments.
-- High-volume Wonka Bar products represent important opportunities for transportation optimization.
-- Geographical proximity can help improve factory allocation decisions.
-- Business approval and factory compatibility must be considered before implementing any proposed reallocation.
+## Factory Workload Implication
 
-## 💰 Financial Assumptions
+The scenario changes the recorded units assigned to Secret Factory from 884 to 22,296, an increase of 21,412 units (approximately 2,422.17%). Actual capacity information was unavailable for all five factories. The proposed workload therefore cannot be assumed feasible.
 
-The financial analysis uses the following assumptions:
+Before implementation, the organization would need to verify factory capacity, equipment, staffing, production capability, product compatibility, minimum order quantities, production costs, inventory, and operating schedules.
 
-- Transportation cost per kilometre: 1.0 cost unit.
-- Trips per order: 1.
-- Estimated transportation savings are calculated using shipment-based distance differences.
-- Proposed reallocations are subject to operational and business approval.
+## Visualizations
 
-**Note:** Financial savings are estimates based on the configured assumptions and should not be interpreted as confirmed realized savings.
+The accompanying analysis includes charts for:
 
-## 📈 Visualizations
+- Sales by product.
+- Gross profit by product.
+- Units by division.
+- Order-line records by shipping mode.
+- Monthly sales based on order date.
+- Baseline versus proposed aggregate estimated straight-line distance.
+- Order-line outcomes in the controlled scenario.
+- Current versus proposed factory workload.
+- Current versus proposed order allocation by factory.
+- Geographic distance improvement for selected high-priority products.
 
-The project includes visualizations covering:
+## Technology Stack
 
-- Sales by shipping mode.
-- Factory-wise sales performance.
-- Regional sales and profitability.
-- Product demand across customer regions.
-- Factory sales across customer regions.
-- Customer distribution by nearest factory.
-- Potential factory distance savings by product.
-- Top factory reallocation opportunities based on estimated shipment savings.
+| Tool | Use |
+|---|---|
+| Python | Analysis and application logic |
+| pandas, NumPy | Data preparation and numerical analysis |
+| Matplotlib | Charts and visualizations |
+| scikit-learn | Exploratory K-Means clustering |
+| Streamlit | Interactive dashboard |
+| Jupyter Notebook / Google Colab | Analysis environment |
 
-## 💡 Business Recommendations
+## Running the Dashboard
 
-1. Prioritize high-volume products with significant estimated transportation savings.
-2. Evaluate alternative factory assignments to reduce transportation distances.
-3. Consider factory capacity and production compatibility before reallocating products.
-4. Validate estimated financial benefits before implementation.
-5. Continuously monitor transportation expenses and factory performance.
+The repository should include the dashboard script and its required, permitted input/output files. After confirming the actual filenames and dependencies in this repository:
 
-## 🏁 Conclusion
+```bash
+pip install -r requirements.txt
+streamlit run app_gemini.py
+```
 
-This project demonstrates how data analytics and geographical analysis can help identify supply chain inefficiencies and potential factory reallocation opportunities.
+If a `requirements.txt` file is not present, install the libraries used by the dashboard before running it. Keep the original dataset and any customer-identifiable or confidential information out of a public repository.
 
-By combining exploratory data analysis, distance calculations, financial estimation and business optimization, the project provides a data-driven approach to improving transportation efficiency and supporting strategic factory allocation decisions.
+## Limitations
 
-The findings can help businesses evaluate alternative factory assignments, reduce unnecessary transportation distances and make more informed operational decisions.
+- Straight-line Haversine distance is not road-network or carrier-route distance.
+- The geocoded customer locations include city-level fallback and broad postal-code areas, so location precision varies.
+- Factory coordinates and product-to-factory mappings are project-specified assumptions that require confirmation.
+- Factory capacity, actual production capability, product compatibility, and production constraints were not available.
+- Actual freight rates, carrier routes, handling charges, and transportation costs were not available.
+- The dataset's order and ship dates are inconsistent and cannot support reliable lead-time prediction.
+- K-Means uses only 15 product-level observations; its final assignments should be regenerated consistently before reporting cluster counts.
+- Scenario rules and any prioritization weights are project-defined screening choices, not validated optimization objectives.
+
+## Recommended Next Steps
+
+1. Verify the factory coordinates and product-to-factory assignments.
+2. Obtain actual factory capacity, product compatibility, production costs, and operating constraints.
+3. Obtain road-network or carrier-route distances, freight rates, shipment weights, and service-level requirements.
+4. Correct and validate order, dispatch, and delivery timestamps.
+5. Rerun and document the clustering workflow consistently.
+6. Build a constrained optimization model using total logistics cost and service performance once the required operational inputs are available.
+
+## Project Report
+
+The internship research paper can be added under a `docs/` directory once its final PDF is ready and approved for public sharing.
+
+## Author
+
+**Youmik Parmar**
+
+Developed as an internship project with Unified Mentor.
 
 ---
 
-**Developed using Python | Google Colab | Data Analytics | Supply Chain Optimization**
+*This repository documents an analytical case study. All scenario results are preliminary estimates and require operational validation before business use.*
