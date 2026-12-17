@@ -147,6 +147,23 @@ streamlit run app.py
 
 Streamlit will display a local URL in the terminal, usually `http://localhost:8501`.
 
+## Deploy publicly with Streamlit Community Cloud
+
+This repository is structured for Streamlit Community Cloud deployment.
+
+1. Open [Streamlit Community Cloud](https://share.streamlit.io/) and sign in with GitHub.
+2. Authorize Streamlit to access your public GitHub repositories.
+3. Select **Create app** and choose **Yup, I have an app**.
+4. Enter:
+   - **Repository:** `Youmik1234/nassau-candy-optimization`
+   - **Branch:** `main`
+   - **Main file path:** `app.py`
+5. Optionally choose an app subdomain, then click **Deploy**.
+
+Streamlit installs the dependencies from the root `requirements.txt` and uses the root `.streamlit/config.toml` theme configuration. The app URL will be shown in your Streamlit workspace after deployment. Commits pushed to the connected GitHub branch are used to update the app.
+
+Official guide: [Deploy your app on Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
+
 ## Run the checks
 
 Install the dependencies, then execute:
