@@ -5,6 +5,7 @@
 
 **A data-driven supply-chain analytics case study built with Python and Streamlit**
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://covrfcna2t8vt8kwqczqjh.streamlit.app/)
 [![Project checks](https://github.com/Youmik1234/nassau-candy-optimization/actions/workflows/tests.yml/badge.svg)](https://github.com/Youmik1234/nassau-candy-optimization/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
@@ -13,6 +14,12 @@
 </div>
 
 ---
+
+## Live demo
+
+**[Launch the Streamlit dashboard](https://covrfcna2t8vt8kwqczqjh.streamlit.app/)**
+
+An alternate Render-hosted instance is also available at [nassau-candy-optimization.onrender.com](https://nassau-candy-optimization.onrender.com).
 
 ## Project overview
 
