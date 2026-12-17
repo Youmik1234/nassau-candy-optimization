@@ -21,11 +21,13 @@
 
 An alternate Render-hosted instance is also available at [nassau-candy-optimization.onrender.com](https://nassau-candy-optimization.onrender.com).
 
+The dashboard includes an **Interactive simulator** tab. For each of the five published product recommendations, select either the current factory or that product's recorded best geographic alternative. The app recalculates estimated distance difference, reassigned orders and units, and factory workload, with a reset to the submitted baseline.
+
 ## Project overview
 
 This project investigates whether product demand, customer geography, and existing factory assignments can be combined to identify candidate factory reallocation opportunities for the Nassau Candy Distributor case study.
 
-It brings together exploratory data analysis, product-level summaries, geographic distance estimation, controlled scenario comparison, and an interactive Streamlit dashboard.
+It brings together exploratory data analysis, product-level summaries, geographic distance estimation, a controlled scenario comparison, and an interactive Streamlit dashboard with a what-if factory allocation simulator.
 
 > **Important:** This is a research and decision-support prototype, not a production-ready optimization engine. The scenario results use estimated straight-line distances. They do not demonstrate realized freight-cost savings, road-distance reductions, faster deliveries, fuel savings, or lower emissions.
 
@@ -74,7 +76,7 @@ Secret Factory's assigned units rise from **884 to 22,296** (+21,412 units, appr
 3. **Product-level analysis** — aggregate demand and commercial metrics; explore K-Means as descriptive segmentation only.
 4. **Geographic analysis** — estimate great-circle distance with the Haversine formula using geocoded customer locations and five project-specified factory coordinates.
 5. **Scenario evaluation** — compare the baseline allocation with a controlled three-product reassignment.
-6. **Decision-support dashboard** — explore scenario outcomes, factory workload, and ranked geographic recommendations.
+6. **Decision-support dashboard and interactive simulator** — explore the submitted results or build a limited what-if scenario by switching the five published product recommendations between their current factory and recorded best geographic alternative.
 7. **Quality and feasibility review** — check scenario arithmetic and document missing operational inputs.
 
 ## Technology stack
@@ -114,9 +116,11 @@ Secret Factory's assigned units rise from **884 to 22,296** (+21,412 units, appr
 ├── notebooks/
 │   └── 01_quick_eda.ipynb
 ├── src/
-│   └── check_source_data.py
+│   ├── check_source_data.py
+│   └── scenario_simulator.py
 ├── tests/
-│   └── test_scenario_outputs.py
+│   ├── test_scenario_outputs.py
+│   └── test_interactive_scenario.py
 ├── .gitignore
 ├── README.md
 └── requirements.txt
@@ -205,6 +209,7 @@ The notebook `notebooks/01_quick_eda.ipynb` provides a beginner-friendly EDA wal
 - **Capacity and compatibility:** actual capacity, equipment, staffing, production capability, product compatibility, inventory, and minimum order quantities were not available.
 - **Cost data:** actual freight rates, carrier routes, handling charges, and transport costs were not available. Do not describe the distance difference as monetary savings.
 - **Clustering:** only 15 product-level observations are available. The clustering analysis is exploratory; saved and rerun outputs differed, so final cluster counts should not be claimed until a single consistent run is documented.
+- **Interactive simulator scope:** the public repository contains aggregate recommendations rather than the raw order-level dataset. The what-if controls support only five listed products and each product's recorded best geographic alternative; arbitrary factory selection and customer-level route recalculation are not supported.
 - **Decision rules:** priority weights and scenario selection are project-defined screening choices, not externally validated optimization objectives.
 
 For the detailed method, assumptions, and privacy notes, see:
