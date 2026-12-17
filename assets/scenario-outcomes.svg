@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img" aria-labelledby="title desc">
+<title id="title">Order-line outcomes under the controlled scenario</title>
+<desc id="desc">Of 10,194 records, 3,760 had lower estimated distance, 1,932 had higher estimated distance and 4,502 retained their current factory.</desc>
+<rect width="900" height="420" rx="22" fill="#fbf8f2"/>
+<text x="50" y="55" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#292524">What happened to the 10,194 order lines?</text>
+<text x="50" y="86" font-family="Arial,sans-serif" font-size="15" fill="#78716c">Controlled reassignment scenario · each record counted once</text>
+<rect x="50" y="145" width="800" height="64" rx="10" fill="#e7e5e4"/>
+<path d="M60 145 H355 V209 H60 Q50 209 50 199 V155 Q50 145 60 145" fill="#0f766e"/>
+<rect x="355" y="145" width="151" height="64" fill="#ea580c"/>
+<path d="M506 145 H840 Q850 145 850 155 V199 Q850 209 840 209 H506Z" fill="#64748b"/>
+<text x="202" y="184" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#fff">3,760 lower</text>
+<text x="430" y="184" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#fff">1,932 higher</text>
+<text x="677" y="184" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#fff">4,502 retained</text>
+<circle cx="75" cy="280" r="8" fill="#0f766e"/>
+<text x="95" y="286" font-family="Arial,sans-serif" font-size="18" fill="#44403c">Lower estimated distance</text>
+<text x="420" y="286" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#292524">36.88% of all records</text>
+<circle cx="75" cy="330" r="8" fill="#ea580c"/>
+<text x="95" y="336" font-family="Arial,sans-serif" font-size="18" fill="#44403c">Higher estimated distance</text>
+<text x="420" y="336" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#292524">1,932 records</text>
+<circle cx="75" cy="380" r="8" fill="#64748b"/>
+<text x="95" y="386" font-family="Arial,sans-serif" font-size="18" fill="#44403c">Retained current factory</text>
+<text x="420" y="386" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#292524">44.17% of all records</text>
+</svg>
