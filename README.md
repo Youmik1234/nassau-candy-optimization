@@ -1,139 +1,212 @@
-# Factory Reallocation & Shipping Optimization Recommendation System
+<div align="center">
 
-A data-driven case study using the Nassau Candy Distributor order-line dataset.
+# 🍫 Nassau Candy
+### Factory Reallocation & Shipping Optimization Recommendation System
 
-## Project Overview
+**A data-driven supply-chain analytics case study built with Python and Streamlit**
 
-This project explores how sales, product demand, customer geography, and existing factory assignments can be combined to identify potential factory reallocation opportunities. It uses Python-based data analysis and geographic distance estimation to compare the existing allocation with a controlled what-if scenario.
+[![Project checks](https://github.com/Youmik1234/nassau-candy-optimization/actions/workflows/tests.yml/badge.svg)](https://github.com/Youmik1234/nassau-candy-optimization/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Research%20prototype-orange)
 
-**This is a preliminary decision-support analysis, not a production-ready optimization system.** The geographic results are based on estimated straight-line distances and should not be interpreted as realized freight savings, road kilometres, delivery-time improvements, or emissions reductions.
-
-## Research Objectives
-
-- Inspect and prepare the supplied order-line dataset.
-- Summarize sales, units, gross profit, cost, product demand, and customer distribution.
-- Explore product-level patterns using K-Means clustering as a descriptive technique.
-- Estimate straight-line distances between geocoded customer locations and project-specified factory locations.
-- Compare the baseline factory allocation with a controlled product-reassignment scenario.
-- Identify the operational information required before any reassignment could be implemented.
-
-## Dataset at a Glance
-
-| Measure | Result |
-|---|---:|
-| Order-line records | 10,194 |
-| Unique order IDs | 8,549 |
-| Unique customers | 5,044 |
-| Distinct products | 15 |
-| Total recorded sales | $141,783.63 |
-| Total units | 38,654 |
-| Total gross profit | $93,442.80 |
-| Total cost | $48,340.83 |
-| Geocoded customer locations | 655 |
-| Postal-level geocoding | 632 |
-| City-level fallback geocoding | 23 |
-| Project-specified factory locations | 5 |
-
-The supplied data contains inconsistent dates: order dates fall in 2024–2025 while ship dates fall in 2026–2030. The resulting intervals range from 904 to 1,642 days, so these fields are not used to claim or predict actual shipping lead times.
-
-## Methodology
-
-1. **Data inspection and preparation** – reviewed dataset dimensions, fields, data types, identifiers, numeric totals, missing information, and date ranges.
-2. **Exploratory data analysis** – summarized sales, units, gross profit, cost, product demand, and customer geography.
-3. **Product-level aggregation and clustering** – applied exploratory K-Means clustering to standardized product-level measures. There are only 15 product observations, so clusters are descriptive and should not be treated as validated business segments.
-4. **Geographic analysis** – used available customer coordinates and the Haversine formula to estimate great-circle distances to five project-specified factory points.
-5. **Scenario comparison** – compared the baseline allocation with a controlled scenario that reallocates three selected products from Lot's O' Nuts to Secret Factory.
-6. **Risk and feasibility interpretation** – assessed record-level distance outcomes and factory workload implications while documenting missing operational inputs.
-
-## Key Scenario Results
-
-| Metric | Result |
-|---|---:|
-| Records affected by the scenario | 5,692 |
-| Records with lower estimated distance | 3,760 |
-| Records with higher estimated distance | 1,932 |
-| Records retaining current factory | 4,502 |
-| Baseline aggregate estimated distance | 20,468,010 km |
-| Proposed aggregate estimated distance | 16,922,781 km |
-| Estimated distance difference | 3,545,229 km |
-| Aggregate estimated distance reduction | 17.32% |
-| Scenario coverage | 55.84% |
-
-The estimated distance difference is calculated from modelled straight-line distances across order-line records. It is **not** a measured reduction in truck kilometres, freight expenditure, transit time, fuel use, or emissions. Some records have increased estimated distance under the scenario.
-
-## Factory Workload Implication
-
-The scenario changes the recorded units assigned to Secret Factory from 884 to 22,296, an increase of 21,412 units (approximately 2,422.17%). Actual capacity information was unavailable for all five factories. The proposed workload therefore cannot be assumed feasible.
-
-Before implementation, the organization would need to verify factory capacity, equipment, staffing, production capability, product compatibility, minimum order quantities, production costs, inventory, and operating schedules.
-
-## Visualizations
-
-The accompanying analysis includes charts for:
-
-- Sales by product.
-- Gross profit by product.
-- Units by division.
-- Order-line records by shipping mode.
-- Monthly sales based on order date.
-- Baseline versus proposed aggregate estimated straight-line distance.
-- Order-line outcomes in the controlled scenario.
-- Current versus proposed factory workload.
-- Current versus proposed order allocation by factory.
-- Geographic distance improvement for selected high-priority products.
-
-## Technology Stack
-
-| Tool | Use |
-|---|---|
-| Python | Analysis and application logic |
-| pandas, NumPy | Data preparation and numerical analysis |
-| Matplotlib | Charts and visualizations |
-| scikit-learn | Exploratory K-Means clustering |
-| Streamlit | Interactive dashboard |
-| Jupyter Notebook / Google Colab | Analysis environment |
-
-## Running the Dashboard
-
-The repository should include the dashboard script and its required, permitted input/output files. After confirming the actual filenames and dependencies in this repository:
-
-```bash
-pip install -r requirements.txt
-streamlit run app_gemini.py
-```
-
-If a `requirements.txt` file is not present, install the libraries used by the dashboard before running it. Keep the original dataset and any customer-identifiable or confidential information out of a public repository.
-
-## Limitations
-
-- Straight-line Haversine distance is not road-network or carrier-route distance.
-- The geocoded customer locations include city-level fallback and broad postal-code areas, so location precision varies.
-- Factory coordinates and product-to-factory mappings are project-specified assumptions that require confirmation.
-- Factory capacity, actual production capability, product compatibility, and production constraints were not available.
-- Actual freight rates, carrier routes, handling charges, and transportation costs were not available.
-- The dataset's order and ship dates are inconsistent and cannot support reliable lead-time prediction.
-- K-Means uses only 15 product-level observations; its final assignments should be regenerated consistently before reporting cluster counts.
-- Scenario rules and any prioritization weights are project-defined screening choices, not validated optimization objectives.
-
-## Recommended Next Steps
-
-1. Verify the factory coordinates and product-to-factory assignments.
-2. Obtain actual factory capacity, product compatibility, production costs, and operating constraints.
-3. Obtain road-network or carrier-route distances, freight rates, shipment weights, and service-level requirements.
-4. Correct and validate order, dispatch, and delivery timestamps.
-5. Rerun and document the clustering workflow consistently.
-6. Build a constrained optimization model using total logistics cost and service performance once the required operational inputs are available.
-
-## Project Report
-
-The internship research paper can be added under a `docs/` directory once its final PDF is ready and approved for public sharing.
-
-## Author
-
-**Youmik Parmar**
-
-Developed as an internship project with Unified Mentor.
+</div>
 
 ---
 
-*This repository documents an analytical case study. All scenario results are preliminary estimates and require operational validation before business use.*
+## Project overview
+
+This project investigates whether product demand, customer geography, and existing factory assignments can be combined to identify candidate factory reallocation opportunities for the Nassau Candy Distributor case study.
+
+It brings together exploratory data analysis, product-level summaries, geographic distance estimation, controlled scenario comparison, and an interactive Streamlit dashboard.
+
+> **Important:** This is a research and decision-support prototype, not a production-ready optimization engine. The scenario results use estimated straight-line distances. They do not demonstrate realized freight-cost savings, road-distance reductions, faster deliveries, fuel savings, or lower emissions.
+
+## At a glance
+
+| Dataset / scenario measure | Result |
+|---|---:|
+| Order-line records | **10,194** |
+| Unique orders | **8,549** |
+| Unique customers | **5,044** |
+| Products analysed | **15** |
+| Project-specified factory locations | **5** |
+| Customer locations geocoded | **655** |
+| Postal-level / city-level geocoding | **632 / 23** |
+| Records reassigned in controlled scenario | **5,692** |
+| Records with lower estimated distance | **3,760** |
+| Records with higher estimated distance | **1,932** |
+| Records retaining current factory | **4,502** |
+| Aggregate estimated distance difference | **3,545,229 km** |
+| Aggregate estimated distance reduction | **17.32%** |
+
+The source dataset totals are $141,783.63 in sales, 38,654 units, $93,442.80 gross profit, and $48,340.83 cost. These are totals for the supplied dataset and should not be treated as company-wide financial statements without confirmation.
+
+## Scenario visuals
+
+### Current vs proposed aggregate estimated distance
+
+![Estimated distance comparison](assets/scenario-distance.svg)
+
+### Outcomes across all order-line records
+
+![Order-line scenario outcomes](assets/scenario-outcomes.svg)
+
+### Workload risk at Secret Factory
+
+![Secret Factory workload change](assets/factory-workload.svg)
+
+The controlled what-if scenario moves three selected products from **Lot's O' Nuts** to **Secret Factory**. Although the aggregate modelled straight-line distance is lower, the impact is not uniform: 1,932 records have a higher estimated distance.
+
+Secret Factory's assigned units rise from **884 to 22,296** (+21,412 units, approximately **2,422.17%**). Actual production capacity is unavailable for every factory. This scenario must not be treated as feasible until production and logistics constraints are validated.
+
+## Analytical workflow
+
+1. **Data inspection and preparation** — inspect dimensions, fields, data types, identifiers, numeric totals, missing information, and date quality.
+2. **Exploratory data analysis** — summarize sales, units, gross profit, cost, product demand, shipping modes, and customer geography.
+3. **Product-level analysis** — aggregate demand and commercial metrics; explore K-Means as descriptive segmentation only.
+4. **Geographic analysis** — estimate great-circle distance with the Haversine formula using geocoded customer locations and five project-specified factory coordinates.
+5. **Scenario evaluation** — compare the baseline allocation with a controlled three-product reassignment.
+6. **Decision-support dashboard** — explore scenario outcomes, factory workload, and ranked geographic recommendations.
+7. **Quality and feasibility review** — check scenario arithmetic and document missing operational inputs.
+
+## Technology stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Analysis and application logic |
+| pandas | Data cleaning, grouping, and tabular analysis |
+| NumPy | Numerical operations |
+| Matplotlib | Exploratory charts in the notebook |
+| Plotly | Interactive dashboard charts |
+| Streamlit | Interactive decision-support interface |
+| scikit-learn | Exploratory K-Means workflow in the research analysis |
+| Jupyter Notebook | Reproducible exploratory analysis |
+
+## Repository structure
+
+```text
+.
+├── .github/workflows/tests.yml
+├── .streamlit/config.toml
+├── app.py
+├── assets/
+│   ├── scenario-distance.svg
+│   ├── scenario-outcomes.svg
+│   └── factory-workload.svg
+├── data/
+│   └── processed/
+│       ├── scenario_summary.csv
+│       ├── factory_workload_changes.csv
+│       ├── factory_capacity_assessment.csv
+│       └── top_recommendations.csv
+├── docs/
+│   ├── data-and-privacy.md
+│   ├── methodology-and-limitations.md
+│   └── project-structure.md
+├── notebooks/
+│   └── 01_quick_eda.ipynb
+├── src/
+│   └── check_source_data.py
+├── tests/
+│   └── test_scenario_outputs.py
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
+
+## Run the dashboard locally
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Youmik1234/nassau-candy-optimization.git
+cd nassau-candy-optimization
+```
+
+### 2. Create and activate a virtual environment
+
+**Windows PowerShell**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies and launch
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Streamlit will display a local URL in the terminal, usually `http://localhost:8501`.
+
+## Run the checks
+
+Install the dependencies, then execute:
+
+```bash
+python -m unittest discover -s tests -v
+python -m compileall -q app.py src tests
+```
+
+A GitHub Actions workflow runs the same scenario consistency tests and Python compilation checks on pushes and pull requests to `main`.
+
+## Reproduce the source-data audit
+
+The original order-line dataset is **not included** in this public repository. If you have authorization to use it:
+
+1. Create the local folder `data/raw/`.
+2. Place the authorized source CSV there as `nassau_orders.csv`.
+3. Run:
+
+```bash
+python src/check_source_data.py data/raw/nassau_orders.csv
+```
+
+The notebook `notebooks/01_quick_eda.ipynb` provides a beginner-friendly EDA walkthrough. Run it from the repository root or its notebook folder after adding the authorized CSV.
+
+## Key limitations and responsible interpretation
+
+- **Distance proxy:** Haversine distance is straight-line distance, not road or carrier-route distance, shipment time, or transportation cost.
+- **Geocoding precision:** 655 locations were geocoded (632 postal-level and 23 city-level fallback); city-centroid and broad postal areas are approximate.
+- **Date quality:** order dates fall in 2024–2025 while ship dates fall in 2026–2030. Calculated intervals range from 904 to 1,642 days, so they are not reliable lead-time labels.
+- **Factory assumptions:** the five factory locations and existing product-to-factory assignments are project inputs and require confirmation.
+- **Capacity and compatibility:** actual capacity, equipment, staffing, production capability, product compatibility, inventory, and minimum order quantities were not available.
+- **Cost data:** actual freight rates, carrier routes, handling charges, and transport costs were not available. Do not describe the distance difference as monetary savings.
+- **Clustering:** only 15 product-level observations are available. The clustering analysis is exploratory; saved and rerun outputs differed, so final cluster counts should not be claimed until a single consistent run is documented.
+- **Decision rules:** priority weights and scenario selection are project-defined screening choices, not externally validated optimization objectives.
+
+For the detailed method, assumptions, and privacy notes, see:
+- [Methodology and limitations](docs/methodology-and-limitations.md)
+- [Data and privacy](docs/data-and-privacy.md)
+- [Project structure and workflow](docs/project-structure.md)
+
+## Recommended next steps for a real deployment
+
+1. Confirm factory coordinates and product-to-factory mappings with the organization.
+2. Obtain capacity, utilization, product compatibility, staffing, equipment, and production-cost data.
+3. Obtain road-network or carrier-route distances, freight rates, shipment weights, and service-level constraints.
+4. Correct and validate order, dispatch, and delivery timestamps from source systems.
+5. Re-run and document the clustering workflow consistently.
+6. Formulate a constrained optimization model using validated logistics cost and service performance as decision criteria.
+
+## Project context
+
+Prepared as an internship case study with **Unified Mentor**, using the Nassau Candy Distributor dataset supplied for the project.
+
+---
+
+<div align="center">
+
+**Built with Python · pandas · Plotly · Streamlit**
+
+*Preliminary analytics for decision support — operational validation is required before implementation.*
+
+</div>
