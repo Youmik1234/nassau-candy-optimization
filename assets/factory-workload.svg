@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="390" viewBox="0 0 900 390" role="img" aria-labelledby="title desc">
+<title id="title">Secret Factory workload change</title>
+<desc id="desc">Secret Factory's assigned volume increases from 884 units currently to 22,296 units in the proposed scenario, a 2,422 percent increase. Actual capacity is unavailable.</desc>
+<rect width="900" height="390" rx="22" fill="#fbf8f2"/>
+<text x="50" y="55" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#292524">Secret Factory workload shift</text>
+<text x="50" y="85" font-family="Arial,sans-serif" font-size="15" fill="#78716c">Assigned units in baseline vs controlled scenario</text>
+<text x="50" y="152" font-family="Arial,sans-serif" font-size="16" fill="#44403c">Current</text>
+<rect x="160" y="124" width="35" height="42" rx="6" fill="#64748b"/>
+<text x="210" y="153" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#292524">884 units</text>
+<text x="50" y="239" font-family="Arial,sans-serif" font-size="16" fill="#44403c">Proposed</text>
+<rect x="160" y="211" width="600" height="42" rx="6" fill="#9a3412"/>
+<text x="775" y="239" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#292524">22,296</text>
+<rect x="50" y="296" width="800" height="58" rx="10" fill="#ffedd5"/>
+<text x="75" y="332" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#9a3412">+2,422.17% assigned units</text>
+<text x="825" y="332" text-anchor="end" font-family="Arial,sans-serif" font-size="15" fill="#7c2d12">Capacity not supplied</text>
+</svg>
