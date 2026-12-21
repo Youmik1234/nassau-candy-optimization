@@ -70,6 +70,7 @@ class ScenarioSimulatorTests(unittest.TestCase):
     def test_explicit_incompatibility_flags_scenario(self):
         capacity = pd.DataFrame({
             "Factory": FACTORIES, "Available_Capacity_Units": [50000] * 5,
+            "Capacity_Period": ["same planning window"] * 5,
             "Planning_Period_Aligned": ["Yes"] * 5, "Equipment_Status": ["Ready"] * 5,
             "Staffing_Status": ["Ready"] * 5, "Production_Capability_Confirmed": ["Yes"] * 5,
         })
@@ -100,6 +101,7 @@ class ScenarioSimulatorTests(unittest.TestCase):
     def test_capacity_values_without_period_alignment_are_not_a_pass(self):
         capacity = pd.DataFrame({
             "Factory": FACTORIES, "Available_Capacity_Units": [100000] * 5,
+            "Capacity_Period": ["same planning window"] * 5,
             "Planning_Period_Aligned": ["Unknown"] * 5, "Equipment_Status": ["Ready"] * 5,
             "Staffing_Status": ["Ready"] * 5, "Production_Capability_Confirmed": ["Yes"] * 5,
         })
