@@ -1,0 +1,4 @@
+Location Source,Unique Codes,Mapped Codes,Method
+United States ZIP-code centroids,631,631,ZIP centroid
+Canada FSA centroids,23,23,3-character postal FSA centroid
+Total customer-location records,655,655,655 distinct country/postal/city/state tuples mapped (631 US ZIP codes incl. one duplicated ZIP tuple; 23 Canada FSAs)

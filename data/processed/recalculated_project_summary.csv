@@ -1,0 +1,22 @@
+Metric,Value,Interpretation
+Order-line records,10194,Rows in supplied source CSV
+Unique orders,8549,Distinct Order IDs; not the row count
+Products,15,Distinct products
+Factory locations,5,Project-specified facilities
+Source customer-location tuples,655,Unique country/postal/city/state combinations
+US ZIP centroid codes used,631,Public US ZIP centroid lookup
+Canadian FSA centroid codes used,23,Public Canadian 3-character postal FSA lookup
+Current aggregate straight-line distance (km),20480635.06,"Recalculated from postal-area centroids, Haversine, order-line weighted"
+Three-product reference scenario distance (km),16937047.05,Three chocolate bars moved from Lot's O' Nuts to Secret Factory
+Three-product reference scenario saving (km),3543588.01,Estimated straight-line distance only
+Three-product reference scenario reduction (%),17.30,Recalculated result; not actual road distance
+All-products nearest-factory scenario distance (km),15498947.18,Every product assigned to its lowest centroid-distance factory
+All-products nearest-factory scenario saving (km),4981687.89,Theoretical screening scenario; ignores capacity and compatibility
+All-products nearest-factory scenario reduction (%),24.32,Theoretical screening scenario; not a feasible operating plan
+Order date min,2024-01-02,Parsed day-first
+Order date max,2025-12-31,Parsed day-first
+Ship date min,2026-06-30,Parsed day-first
+Ship date max,2030-06-28,Parsed day-first
+Order-to-ship lead-time range,904-1642 days,All rows implausible; exclude until source correction
+Customer-level KMeans observations,5044,Aggregated customer profiles; exploratory
+Customer KMeans silhouette score (k=2),0.5363,"Log1p transformed features, StandardScaler, KMeans random_state=42 n_init=20"

@@ -1,0 +1,10 @@
+Check,Result,Interpretation
+Order Date minimum,2024-01-02,Parsed as day-first
+Order Date maximum,2025-12-31,Parsed as day-first
+Ship Date minimum,2026-06-30,Parsed as day-first
+Ship Date maximum,2030-06-28,Parsed as day-first
+Order-to-ship interval minimum (days),904,All intervals exceed 365 days
+Order-to-ship interval maximum (days),1642,All intervals exceed 365 days
+Order-to-ship interval mean (days),1320.84,Not a credible lead-time measure
+Rows with interval >365 days,10194,Excluded from lead-time modelling
+Rows with unparseable dates,0,None in source

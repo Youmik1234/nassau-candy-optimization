@@ -1,46 +1,14 @@
 # Project Structure
 
-```text
-.
-├── .github/workflows/tests.yml       # Automated repository checks
-├── .streamlit/config.toml            # Dashboard theme and server settings
-├── app.py                            # Streamlit decision-support dashboard
-├── assets/                            # README-ready SVG visuals
-├── data/
-│   └── processed/                     # Aggregated, non-customer-level CSV outputs
-├── docs/
-│   ├── data-and-privacy.md
-│   ├── methodology-and-limitations.md
-│   └── project-structure.md
-├── notebooks/
-│   └── 01_quick_eda.ipynb             # Clean source-data EDA walkthrough
-├── src/
-│   └── check_source_data.py           # Local data-quality audit
-├── tests/
-│   └── test_scenario_outputs.py       # Scenario consistency tests
-├── .gitignore
-├── README.md
-└── requirements.txt
-```
+- app.py: Streamlit dashboard and all-product/all-factory simulator.
+- src/scenario_simulator.py: scenario calculations, workload reconciliation and operational-input screening.
+- data/processed/product_factory_distance_matrix.csv: 15 product rows × five factories, using aggregate centroid-distance measures.
+- data/processed/customer_cluster_profile.csv: customer-cluster summary only; no customer-level records.
+- data/processed/date_quality_summary.csv and geocoding_coverage.csv: source data-quality notes.
+- data/processed/*_template.csv: blank factory, compatibility, road/freight/transit and verified-date input templates.
+- docs/: methodology, privacy and operational input guide.
+- tests/test_scenario_simulator.py: regression tests for scenario calculations, five-factory choices, constraints and workload reconciliation.
+- .github/workflows/tests.yml: runs tests and Python compilation on push/pull request.
+- .streamlit/config.toml: application theme.
 
-## Local dashboard
-
-Install dependencies and run:
-
-```bash
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-## Optional source-data audit
-
-After obtaining authorization to use the original dataset, place it at `data/raw/nassau_orders.csv` and run:
-
-```bash
-python src/check_source_data.py data/raw/nassau_orders.csv
-```
-
-The raw file is excluded from version control. Run the notebook from the repository's `notebooks/` directory or adjust its root path when using another environment.
+The original source CSV, customer identifiers, addresses, postal codes and row-level coordinates are excluded from the public repository.
