@@ -23,7 +23,7 @@ Additional improvements:
 - Presets for current assignments, the original three-product scenario and the all-nearest-factory geographic benchmark.
 - Recalculated factory workload by order-line records and units, with conservation checks.
 - Editable factory capacity, staff, equipment/readiness and product/factory compatibility inputs.
-- Optional road distance, freight cost and transit-time inputs for all 75 product/factory lanes.
+- Optional road distance, freight cost (with an explicit currency) and transit-time (with a consistent service level) inputs for all 75 product/factory lanes.
 - Supplementary K-Means profile analysis using 5,044 aggregated customer profiles; only aggregate profiles are public.
 - Explicit date-quality warning and verified-date correction template. Invalid source intervals are not used for lead-time analysis.
 
@@ -97,7 +97,7 @@ macOS/Linux activation: source .venv/bin/activate
 
 ## Automated validation
 
-- python -m unittest discover -s tests -v
+- python -m unittest discover -s tests -v  # 12 scenario, constraint and input-validation tests
 - python -m compileall -q app.py src tests
 
 GitHub Actions runs the tests and compilation checks on pushes and pull requests.
