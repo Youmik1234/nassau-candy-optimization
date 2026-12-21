@@ -108,7 +108,12 @@ def calculate_scenario(
     # Capacity comparisons are meaningful only when the supplied planning
     # horizon is explicitly confirmed as aligned with the source workload.
     if capacity is not None and not capacity.empty:
-        _require_columns(capacity, {"Factory", "Available_Capacity_Units"}, "Capacity input")
+        _require_columns(
+            capacity,
+            {"Factory", "Available_Capacity_Units", "Capacity_Period", "Planning_Period_Aligned",
+             "Equipment_Status", "Staffing_Status", "Production_Capability_Confirmed"},
+            "Capacity input",
+        )
         cap = capacity.copy()
         if cap["Factory"].duplicated().any():
             raise ValueError("Capacity input must contain exactly one row per factory.")
@@ -136,10 +141,13 @@ def calculate_scenario(
     workload["Available_Capacity_Units"] = pd.to_numeric(
         workload["Available_Capacity_Units"], errors="coerce"
     ).astype(float)
-    if "Planning_Period_Aligned" in workload.columns:
-        period_aligned = workload["Planning_Period_Aligned"].fillna("Unknown").astype(str).str.strip().str.lower().isin(
+    if "Planning_Period_Aligned" in workload.columns and "Capacity_Period" in workload.columns:
+        period_values = workload["Capacity_Period"].fillna("").astype(str).str.strip()
+        one_shared_period = period_values.ne("").all() and period_values.nunique() == 1
+        user_confirmed_alignment = workload["Planning_Period_Aligned"].fillna("Unknown").astype(str).str.strip().str.lower().isin(
             {"yes", "true", "1", "aligned"}
         )
+        period_aligned = user_confirmed_alignment & bool(one_shared_period)
     else:
         period_aligned = pd.Series(False, index=workload.index)
 
@@ -167,7 +175,11 @@ def calculate_scenario(
     ]].copy()
     selected["Compatibility_Status"] = "Unknown - compatibility not supplied"
     if compatibility is not None and not compatibility.empty:
-        _require_columns(compatibility, {"Product Name", "Factory", "Compatible"}, "Compatibility input")
+        _require_columns(
+            compatibility,
+            {"Product Name", "Factory", "Compatible", "Equipment_Compatible", "Production_Capability_Confirmed"},
+            "Compatibility input",
+        )
         comp = compatibility.copy()
         if comp[["Product Name", "Factory"]].duplicated().any():
             raise ValueError("Compatibility input must contain one row per product-factory pair.")
@@ -300,6 +312,7 @@ def calculate_scenario(
                         metrics["current_freight_cost"] = current_total
                         metrics["scenario_freight_cost"] = proposed_total
                         metrics["freight_cost_change"] = current_total - proposed_total
+                        metrics["freight_cost_applied"] = True
                     else:
                         metrics["current_weighted_transit_days"] = current_total / line_count if line_count else 0
                         metrics["scenario_weighted_transit_days"] = proposed_total / line_count if line_count else 0
@@ -307,6 +320,7 @@ def calculate_scenario(
                             metrics["current_weighted_transit_days"]
                             - metrics["scenario_weighted_transit_days"]
                         )
+                        metrics["transit_time_applied"] = True
 
     capacity_known_all = bool(workload["Available_Capacity_Units"].notna().all() and period_aligned.all())
     no_capacity_breach = not workload["Capacity_Status"].eq("Over stated capacity").any()
