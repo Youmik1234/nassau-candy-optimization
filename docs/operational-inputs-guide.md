@@ -28,8 +28,8 @@ Blank or Unknown values are not a compatibility pass.
 
 One row per product/factory pair:
 - Average road distance (km): measured or routed lane distance.
-- Average freight cost per order line: consistent currency and cost basis.
-- Average transit time (days): observed or carrier-quoted value for the named service.
+- Average freight cost per order line: consistent currency and cost basis. Populate Freight Currency on every relevant lane; mixed or blank currency values are not compared.
+- Average transit time (days): observed or carrier-quoted value for the named service. Populate Service Level consistently for all compared lanes; values from different service levels are not compared.
 - Source / carrier quote and quote date: source and freshness.
 
 The app applies these values only when all current and selected product/factory lane values required by the comparison are present. It never substitutes straight-line distance for road distance or invents costs or times.
