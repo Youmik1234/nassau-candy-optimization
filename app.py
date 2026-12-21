@@ -117,7 +117,9 @@ with ops_tab:
         column_config={
             "Average Road Distance (km)": st.column_config.NumberColumn("Average road distance (km)", min_value=0, step=1),
             "Average Freight Cost per Order Line": st.column_config.NumberColumn("Freight cost per order line", min_value=0, step=0.01),
+            "Freight Currency": st.column_config.TextColumn("Freight currency (e.g. USD)"),
             "Average Transit Time (days)": st.column_config.NumberColumn("Transit time (days)", min_value=0, step=0.1),
+            "Service Level": st.column_config.TextColumn("Service level (must be consistent)"),
         },
     )
     st.download_button("Download road / freight / transit template", route.to_csv(index=False).encode(),
@@ -266,7 +268,7 @@ with sim_tab:
         else:
             rc[0].metric("Road-distance saving", "Not available")
         if metrics["freight_cost_applied"]:
-            rc[1].metric("Freight cost reduction", f"{metrics['freight_cost_change']:,.2f}")
+            rc[1].metric("Freight cost reduction", f"{metrics['freight_currency']} {metrics['freight_cost_change']:,.2f}")
         else:
             rc[1].metric("Freight cost", "Not available")
         if metrics["transit_time_applied"]:
