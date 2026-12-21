@@ -208,7 +208,11 @@ with sim_tab:
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Current centroid distance", f"{metrics['current_straight_line_distance_km']:,.0f} km")
     m2.metric("Selected centroid distance", f"{metrics['scenario_straight_line_distance_km']:,.0f} km")
-    m3.metric("Estimated distance reduction", f"{saved:,.0f} km", delta=f"{metrics['straight_line_distance_reduction_pct']:+.2f}%")
+    m3.metric(
+        "Estimated distance saving" if saved >= 0 else "Estimated distance increase",
+        f"{abs(saved):,.0f} km",
+        delta=f"{metrics['straight_line_distance_reduction_pct']:+.2f}%",
+    )
     m4.metric("Products moved", f"{metrics['moved_products']} / 15")
     m5, m6, m7 = st.columns(3)
     m5.metric("Order-line records moved", f"{metrics['moved_order_lines']:,}")
@@ -254,17 +258,24 @@ with sim_tab:
         st.warning(status)
     st.warning("A passing screen is not operational approval. Verify inventory, MOQ, quality, service levels and management sign-off.")
 
-    if metrics["route_data_applied"]:
+    if metrics["road_distance_applied"] or metrics["freight_cost_applied"] or metrics["transit_time_applied"]:
         st.markdown("#### User-supplied operating estimates")
         rc = st.columns(3)
-        rc[0].metric("Road-distance saving", f"{metrics['road_distance_saved_km']:,.0f} km")
-        if "freight_cost_change" in metrics:
+        if metrics["road_distance_applied"]:
+            rc[0].metric("Road-distance saving", f"{metrics['road_distance_saved_km']:,.0f} km")
+        else:
+            rc[0].metric("Road-distance saving", "Not available")
+        if metrics["freight_cost_applied"]:
             rc[1].metric("Freight cost reduction", f"{metrics['freight_cost_change']:,.2f}")
-        if "transit_time_change_days" in metrics:
+        else:
+            rc[1].metric("Freight cost", "Not available")
+        if metrics["transit_time_applied"]:
             rc[2].metric("Weighted transit-time reduction", f"{metrics['transit_time_change_days']:+.2f} days")
-        st.caption("These are calculated only from user-supplied route/carrier data, not from the source order file.")
+        else:
+            rc[2].metric("Transit-time change", "Not available")
+        st.caption("These values are derived only from user-supplied route/carrier data, not from the source order file.")
     else:
-        st.info("Road distance, carrier cost and transit time remain unavailable until verified lane data is supplied for all relevant pairs.")
+        st.info("Road distance, carrier cost and transit time remain unavailable until verified lane data is supplied for the relevant product/factory pairs.")
 
     st.download_button("Download selected product-allocation results", product_results.to_csv(index=False).encode(),
                        "nassau_selected_factory_allocation_results.csv", "text/csv")
