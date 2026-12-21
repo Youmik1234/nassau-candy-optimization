@@ -220,6 +220,7 @@ def calculate_scenario(
         selected["Required_Staff_Hours"] = pd.to_numeric(
             selected["Required_Staff_Hours"], errors="coerce"
         )
+        staff_requirements_complete = bool(selected["Required_Staff_Hours"].notna().all())
         staff_req = selected.groupby("Scenario Factory")["Required_Staff_Hours"].sum(min_count=1)
         workload["Required_Staff_Hours"] = workload["Factory"].map(staff_req)
         if "Available_Staff_Hours" in workload.columns:
@@ -227,6 +228,7 @@ def calculate_scenario(
                 workload["Required_Staff_Hours"].notna()
                 & workload["Available_Staff_Hours"].notna()
                 & period_aligned
+                & staff_requirements_complete
             )
             workload["Staffing_Capacity_Status"] = "Unknown - staff hours or planning-period alignment missing"
             workload.loc[
@@ -255,72 +257,82 @@ def calculate_scenario(
     # product/factory pairs have a valid value. Never use the Haversine value
     # as a silent substitute for road distance or carrier data.
     if route_data is not None and not route_data.empty:
-        route_required = {"Product Name", "Factory", "Average Road Distance (km)"}
-        _require_columns(route_data, route_required, "Route input")
+        _require_columns(route_data, {"Product Name", "Factory"}, "Route input")
         route = route_data.copy()
-        route["Average Road Distance (km)"] = pd.to_numeric(
-            route["Average Road Distance (km)"], errors="coerce"
-        )
         if route[["Product Name", "Factory"]].duplicated().any():
             raise ValueError("Route input must have one row per product-factory pair.")
-        if (route["Average Road Distance (km)"].dropna() <= 0).any():
-            raise ValueError("Average road distance must be greater than zero when supplied.")
-        route_lookup = route.set_index(["Product Name", "Factory"])["Average Road Distance (km)"].to_dict()
-        current_road = [
-            route_lookup.get((r["Product Name"], r["Current Factory"])) for _, r in data.iterrows()
-        ]
-        proposed_road = [
-            route_lookup.get((r["Product Name"], r["Scenario Factory"])) for _, r in data.iterrows()
-        ]
-        if all(pd.notna(v) and float(v) > 0 for v in current_road + proposed_road):
-            weights = data["Order Lines"].astype(float).to_numpy()
-            current_road_total = float(np.dot(np.asarray(current_road, dtype=float), weights))
-            proposed_road_total = float(np.dot(np.asarray(proposed_road, dtype=float), weights))
-            metrics.update({
-                "current_road_distance_km": current_road_total,
-                "scenario_road_distance_km": proposed_road_total,
-                "road_distance_saved_km": current_road_total - proposed_road_total,
-                "route_data_applied": True,
-            })
-            selected["Scenario Road Distance (km)"] = proposed_road
-        else:
-            metrics["route_data_note"] = (
-                "Road-distance input must cover all current and selected product-factory pairs; "
-                "centroid estimates retained."
-            )
+        weights = data["Order Lines"].astype(float).to_numpy()
 
-        for field, output_key in [
-            ("Average Freight Cost per Order Line", "freight_cost"),
-            ("Average Transit Time (days)", "transit_time"),
-        ]:
-            if field in route.columns:
-                route[field] = pd.to_numeric(route[field], errors="coerce")
-                if (route[field].dropna() < 0).any():
-                    raise ValueError(f"{field} cannot be negative.")
-                lookup = route.set_index(["Product Name", "Factory"])[field].to_dict()
-                current_values = [
-                    lookup.get((r["Product Name"], r["Current Factory"])) for _, r in data.iterrows()
-                ]
-                proposed_values = [
-                    lookup.get((r["Product Name"], r["Scenario Factory"])) for _, r in data.iterrows()
-                ]
-                if all(pd.notna(v) and float(v) >= 0 for v in current_values + proposed_values):
-                    weights = data["Order Lines"].astype(float).to_numpy()
-                    current_total = float(np.dot(np.asarray(current_values, dtype=float), weights))
-                    proposed_total = float(np.dot(np.asarray(proposed_values, dtype=float), weights))
-                    if output_key == "freight_cost":
-                        metrics["current_freight_cost"] = current_total
-                        metrics["scenario_freight_cost"] = proposed_total
-                        metrics["freight_cost_change"] = current_total - proposed_total
-                        metrics["freight_cost_applied"] = True
-                    else:
-                        metrics["current_weighted_transit_days"] = current_total / line_count if line_count else 0
-                        metrics["scenario_weighted_transit_days"] = proposed_total / line_count if line_count else 0
-                        metrics["transit_time_change_days"] = (
-                            metrics["current_weighted_transit_days"]
-                            - metrics["scenario_weighted_transit_days"]
-                        )
-                        metrics["transit_time_applied"] = True
+        if "Average Road Distance (km)" in route.columns:
+            route["Average Road Distance (km)"] = pd.to_numeric(route["Average Road Distance (km)"], errors="coerce")
+            if (route["Average Road Distance (km)"].dropna() <= 0).any():
+                raise ValueError("Average road distance must be greater than zero when supplied.")
+            lookup = route.set_index(["Product Name", "Factory"])["Average Road Distance (km)"].to_dict()
+            current_values = [lookup.get((r["Product Name"], r["Current Factory"])) for _, r in data.iterrows()]
+            proposed_values = [lookup.get((r["Product Name"], r["Scenario Factory"])) for _, r in data.iterrows()]
+            if all(pd.notna(v) and float(v) > 0 for v in current_values + proposed_values):
+                current_total = float(np.dot(np.asarray(current_values, dtype=float), weights))
+                proposed_total = float(np.dot(np.asarray(proposed_values, dtype=float), weights))
+                metrics.update({
+                    "current_road_distance_km": current_total,
+                    "scenario_road_distance_km": proposed_total,
+                    "road_distance_saved_km": current_total - proposed_total,
+                    "route_data_applied": True,
+                    "road_distance_applied": True,
+                })
+                selected["Scenario Road Distance (km)"] = proposed_values
+            elif route["Average Road Distance (km)"].notna().any():
+                metrics["route_data_note"] = "Road-distance input must cover every current and selected product-factory lane; centroid estimates retained."
+
+        freight_field = "Average Freight Cost per Order Line"
+        if freight_field in route.columns:
+            route[freight_field] = pd.to_numeric(route[freight_field], errors="coerce")
+            if (route[freight_field].dropna() < 0).any():
+                raise ValueError("Freight cost cannot be negative.")
+            lookup = route.set_index(["Product Name", "Factory"])[freight_field].to_dict()
+            current_values = [lookup.get((r["Product Name"], r["Current Factory"])) for _, r in data.iterrows()]
+            proposed_values = [lookup.get((r["Product Name"], r["Scenario Factory"])) for _, r in data.iterrows()]
+            currency_ok = False
+            if "Freight Currency" in route.columns:
+                currency_lookup = route.set_index(["Product Name", "Factory"])["Freight Currency"].to_dict()
+                currencies = [currency_lookup.get((r["Product Name"], f)) for _, r in data.iterrows() for f in (r["Current Factory"], r["Scenario Factory"])]
+                normalized_currencies = [str(v).strip().upper() for v in currencies if pd.notna(v) and str(v).strip()]
+                currency_ok = len(normalized_currencies) == len(currencies) and len(set(normalized_currencies)) == 1
+            if all(pd.notna(v) and float(v) >= 0 for v in current_values + proposed_values) and currency_ok:
+                current_total = float(np.dot(np.asarray(current_values, dtype=float), weights))
+                proposed_total = float(np.dot(np.asarray(proposed_values, dtype=float), weights))
+                metrics["current_freight_cost"] = current_total
+                metrics["scenario_freight_cost"] = proposed_total
+                metrics["freight_cost_change"] = current_total - proposed_total
+                metrics["freight_currency"] = normalized_currencies[0]
+                metrics["freight_cost_applied"] = True
+            elif route[freight_field].notna().any():
+                metrics["freight_cost_note"] = "Freight cost needs complete current/selected lanes and one explicit currency."
+
+        transit_field = "Average Transit Time (days)"
+        if transit_field in route.columns:
+            route[transit_field] = pd.to_numeric(route[transit_field], errors="coerce")
+            if (route[transit_field].dropna() < 0).any():
+                raise ValueError("Transit time cannot be negative.")
+            lookup = route.set_index(["Product Name", "Factory"])[transit_field].to_dict()
+            current_values = [lookup.get((r["Product Name"], r["Current Factory"])) for _, r in data.iterrows()]
+            proposed_values = [lookup.get((r["Product Name"], r["Scenario Factory"])) for _, r in data.iterrows()]
+            service_ok = False
+            if "Service Level" in route.columns:
+                service_lookup = route.set_index(["Product Name", "Factory"])["Service Level"].to_dict()
+                services = [service_lookup.get((r["Product Name"], f)) for _, r in data.iterrows() for f in (r["Current Factory"], r["Scenario Factory"])]
+                normalized_services = [str(v).strip().lower() for v in services if pd.notna(v) and str(v).strip()]
+                service_ok = len(normalized_services) == len(services) and len(set(normalized_services)) == 1
+            if all(pd.notna(v) and float(v) >= 0 for v in current_values + proposed_values) and service_ok:
+                current_total = float(np.dot(np.asarray(current_values, dtype=float), weights))
+                proposed_total = float(np.dot(np.asarray(proposed_values, dtype=float), weights))
+                metrics["current_weighted_transit_days"] = current_total / line_count if line_count else 0
+                metrics["scenario_weighted_transit_days"] = proposed_total / line_count if line_count else 0
+                metrics["transit_time_change_days"] = metrics["current_weighted_transit_days"] - metrics["scenario_weighted_transit_days"]
+                metrics["transit_time_applied"] = True
+            elif route[transit_field].notna().any():
+                metrics["transit_time_note"] = "Transit times need complete current/selected lanes and one consistent service level."
+
 
     capacity_known_all = bool(workload["Available_Capacity_Units"].notna().all() and period_aligned.all())
     no_capacity_breach = not workload["Capacity_Status"].eq("Over stated capacity").any()
