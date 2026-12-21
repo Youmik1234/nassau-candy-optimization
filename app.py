@@ -7,308 +7,333 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data" / "processed"
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT))
+from src.scenario_simulator import calculate_scenario  # noqa: E402
 
-from src.scenario_simulator import (  # noqa: E402
-    KEEP_CURRENT, USE_BEST_GEOGRAPHIC, calculate_scenario,
-)
-
-st.set_page_config(page_title="Nassau Candy | Factory Allocation", page_icon="🍫", layout="wide")
+st.set_page_config(page_title="Nassau Candy | Allocation Simulator", page_icon="🍫", layout="wide")
 st.markdown(
-    """
-    <style>
-    .block-container {padding-top: 2rem; padding-bottom: 3rem;}
-    [data-testid="stMetric"] {
-        border: 1px solid rgba(128, 128, 128, .25);
-        border-radius: 12px;
-        padding: 14px 16px;
-    }
-    </style>
-    """,
+    """<style>
+    .block-container{padding-top:1.6rem;padding-bottom:2.6rem}
+    [data-testid="stMetric"]{border:1px solid rgba(128,128,128,.22);border-radius:12px;padding:12px 14px}
+    </style>""",
     unsafe_allow_html=True,
 )
 
 @st.cache_data
 def load_csv(name: str) -> pd.DataFrame:
     path = DATA / name
-    return pd.read_csv(path) if path.exists() else pd.DataFrame()
+    if not path.exists():
+        raise FileNotFoundError(f"Required project file is missing: {name}")
+    return pd.read_csv(path)
 
-scenario = load_csv("scenario_summary.csv")
-workload = load_csv("factory_workload_changes.csv")
-capacity = load_csv("factory_capacity_assessment.csv")
-recommendations = load_csv("top_recommendations.csv")
+try:
+    matrix = load_csv("product_factory_distance_matrix.csv")
+    cluster_profile = load_csv("customer_cluster_profile.csv")
+    date_quality = load_csv("date_quality_summary.csv")
+    geo_coverage = load_csv("geocoding_coverage.csv")
+    project_summary = load_csv("recalculated_project_summary.csv")
+    capacity_template = load_csv("factory_capacity_template.csv")
+    compatibility_template = load_csv("product_factory_compatibility_template.csv")
+    route_template = load_csv("road_freight_transit_template.csv")
+except Exception as exc:
+    st.error(str(exc))
+    st.stop()
 
-def metric(label: str, default=0.0):
-    if scenario.empty:
-        return default
-    values = scenario.loc[scenario["Metric"].eq(label), "Value"]
-    return float(values.iloc[0]) if not values.empty else default
-
-def fmt_km(value):
-    return f"{value:,.0f} km"
+FACTORIES = [
+    "Lot's O' Nuts", "Wicked Choccy's", "Sugar Shack", "Secret Factory", "The Other Factory"
+]
+PRODUCTS = matrix["Product Name"].tolist()
+CURRENT = dict(zip(matrix["Product Name"], matrix["Current Factory"]))
+NEAREST = dict(zip(matrix["Product Name"], matrix["Best Geographic Factory"]))
+REFERENCE = CURRENT.copy()
+for product in [
+    "Wonka Bar -Scrumdiddlyumptious",
+    "Wonka Bar - Nutty Crunch Surprise",
+    "Wonka Bar - Fudge Mallows",
+]:
+    if product in REFERENCE:
+        REFERENCE[product] = "Secret Factory"
 
 st.title("🍫 Nassau Candy Distributor")
 st.subheader("Factory Reallocation & Shipping Optimization Recommendation System")
-st.caption("Internship case study · Supply-chain analytics · Geographic decision support")
-
-if scenario.empty or workload.empty or recommendations.empty:
-    st.error("Required files are missing from data/processed/.")
-    st.stop()
-
-current_distance = metric("Current Total Distance (km)", None)
-if current_distance is None:
-    st.error("Current Total Distance (km) is missing from the scenario summary.")
-    st.stop()
-
-# Default choices reproduce the submitted scenario: move the three high-priority products.
-baseline = {
-    row["Product Name"]: (
-        USE_BEST_GEOGRAPHIC
-        if str(row.get("Recommendation_Priority", "")).startswith("High Priority")
-        else KEEP_CURRENT
-    )
-    for _, row in recommendations.iterrows()
-}
-
+st.caption("Unified Mentor · Supply Chain Analytics · Interactive decision-support prototype")
 st.info(
-    "All distance results are estimated straight-line distances, not road kilometres, "
-    "freight-cost savings, delivery-time improvements, fuel savings or emissions reductions."
+    "All 15 products can be assigned to any of the five factories. Built-in distances are "
+    "order-line-weighted ZIP/FSA-centroid Haversine estimates—not road distances, freight costs or delivery times."
 )
 
-simulator, overview, factory_tab, recommendations_tab, methodology = st.tabs([
-    "Interactive simulator", "Scenario overview", "Factory workload",
-    "Product recommendations", "Method & limitations",
+sim_tab, ops_tab, product_tab, quality_tab, method_tab = st.tabs([
+    "Interactive simulator", "Operational inputs & validation", "Product × factory analysis",
+    "Data quality & customer segments", "Methodology & sources"
 ])
 
-with simulator:
-    st.markdown("### Build your own product-allocation scenario")
+# Render editable operational tables before scenario calculation on every rerun.
+with ops_tab:
+    st.markdown("### Factory capacity, staffing and readiness")
     st.write(
-        "For each recommended product, choose whether to keep its current factory or "
-        "move it to the best geographic alternative recorded in the analysis. Results "
-        "recalculate as you change the selections."
+        "The source project has no verified factory capacities, equipment availability, staffing or "
+        "production-capability data. Fill these fields only from an authoritative operations source. "
+        "Capacity and staff hours must be aligned to the same planning horizon as the workload; confirm that explicitly."
     )
-    st.caption(
-        "The repository contains aggregate recommendation data, not the raw order-level dataset. "
-        "Therefore, this simulator supports only the five listed products and each product's "
-        "recorded best geographic alternative; it cannot calculate arbitrary factory choices."
+    capacity = st.data_editor(
+        capacity_template, key="factory_capacity_editor", hide_index=True,
+        use_container_width=True, num_rows="fixed",
+        column_config={
+            "Available_Capacity_Units": st.column_config.NumberColumn("Available capacity (units)", min_value=0, step=1),
+            "Available_Staff_Hours": st.column_config.NumberColumn("Available staff hours", min_value=0, step=1),
+            "Capacity_Period": st.column_config.TextColumn("Capacity period / horizon"),
+            "Planning_Period_Aligned": st.column_config.SelectboxColumn("Aligned to data period?", options=["Unknown", "Yes", "No"], required=True),
+            "Equipment_Status": st.column_config.SelectboxColumn("Equipment readiness", options=["Unknown", "Ready", "Not ready"], required=True),
+            "Staffing_Status": st.column_config.SelectboxColumn("Staffing readiness", options=["Unknown", "Ready", "Not ready"], required=True),
+            "Production_Capability_Confirmed": st.column_config.SelectboxColumn("Factory capability confirmed", options=["Unknown", "Yes", "No"], required=True),
+        },
     )
+    st.download_button("Download edited factory-capacity inputs", capacity.to_csv(index=False).encode(),
+                       "nassau_factory_capacity_inputs.csv", "text/csv")
 
-    reset_col, note_col = st.columns([1, 3])
-    with reset_col:
-        if st.button("↺ Reset to submitted scenario", use_container_width=True):
-            for i, product in enumerate(recommendations["Product Name"]):
-                st.session_state[f"allocation_{i}"] = baseline.get(product, KEEP_CURRENT)
+    st.markdown("### Product-factory compatibility (15 × 5 = 75 combinations)")
+    st.write("Confirm product compatibility, equipment availability and product capability for each factory-product pair.")
+    compatibility = st.data_editor(
+        compatibility_template, key="product_factory_compatibility_editor", hide_index=True,
+        use_container_width=True, num_rows="fixed",
+        column_config={
+            "Compatible": st.column_config.SelectboxColumn("Product compatible?", options=["Unknown", "Yes", "No"], required=True),
+            "Required_Staff_Hours": st.column_config.NumberColumn("Required staff hours", min_value=0, step=0.5),
+            "Equipment_Compatible": st.column_config.SelectboxColumn("Required equipment available?", options=["Unknown", "Yes", "No"], required=True),
+            "Production_Capability_Confirmed": st.column_config.SelectboxColumn("Product capability confirmed?", options=["Unknown", "Yes", "No"], required=True),
+        },
+    )
+    st.download_button("Download edited compatibility inputs", compatibility.to_csv(index=False).encode(),
+                       "nassau_product_factory_compatibility.csv", "text/csv")
+
+    st.markdown("### Optional road distance, freight cost and transit time (75 lanes)")
+    st.write(
+        "Enter or upload verified data for each product/factory lane. Road, cost and time values are used "
+        "only when complete for all current and selected lanes. No synthetic values are supplied."
+    )
+    route = st.data_editor(
+        route_template, key="route_data_editor", hide_index=True,
+        use_container_width=True, num_rows="fixed",
+        column_config={
+            "Average Road Distance (km)": st.column_config.NumberColumn("Average road distance (km)", min_value=0, step=1),
+            "Average Freight Cost per Order Line": st.column_config.NumberColumn("Freight cost per order line", min_value=0, step=0.01),
+            "Average Transit Time (days)": st.column_config.NumberColumn("Transit time (days)", min_value=0, step=0.1),
+        },
+    )
+    st.download_button("Download road / freight / transit template", route.to_csv(index=False).encode(),
+                       "nassau_road_freight_transit_inputs.csv", "text/csv")
+    st.caption("Specify currency, service level, quote date, route source and planning horizon in the source/quote fields.")
+
+    with st.expander("Upload completed CSV inputs instead of editing the tables"):
+        cap_file = st.file_uploader("Factory-capacity CSV", type="csv", key="cap_upload")
+        compat_file = st.file_uploader("Product-factory compatibility CSV", type="csv", key="compat_upload")
+        route_file = st.file_uploader("Road / freight / transit CSV", type="csv", key="route_upload")
+        if cap_file is not None:
+            try:
+                capacity = pd.read_csv(cap_file)
+                st.success("Uploaded capacity data will be used for this session.")
+            except Exception as exc:
+                st.error(f"Capacity CSV error: {exc}")
+        if compat_file is not None:
+            try:
+                compatibility = pd.read_csv(compat_file)
+                st.success("Uploaded compatibility data will be used for this session.")
+            except Exception as exc:
+                st.error(f"Compatibility CSV error: {exc}")
+        if route_file is not None:
+            try:
+                route = pd.read_csv(route_file)
+                st.success("Uploaded route data will be used for this session.")
+            except Exception as exc:
+                st.error(f"Route CSV error: {exc}")
+
+with sim_tab:
+    st.markdown("### Assign any product to any factory")
+    st.caption("Use the factory dropdown in the Scenario Factory column. All five factories are available for all 15 products.")
+    p1, p2, p3 = st.columns(3)
+    with p1:
+        if st.button("Reset to current assignments", use_container_width=True):
+            st.session_state["allocation_preset"] = "current"
+            st.session_state.pop("allocation_editor", None)
             st.rerun()
-    with note_col:
-        st.caption(
-            "Initial selections reproduce the submitted baseline: the first three high-priority "
-            "products move, while the other two remain at their current factories."
-        )
+    with p2:
+        if st.button("Load three-product reference scenario", use_container_width=True):
+            st.session_state["allocation_preset"] = "reference"
+            st.session_state.pop("allocation_editor", None)
+            st.rerun()
+    with p3:
+        if st.button("Set all products to nearest factory", use_container_width=True):
+            st.session_state["allocation_preset"] = "nearest"
+            st.session_state.pop("allocation_editor", None)
+            st.rerun()
 
-    selections = {}
-    for i, row in recommendations.reset_index(drop=True).iterrows():
-        product = row["Product Name"]
-        key = f"allocation_{i}"
-        if key not in st.session_state:
-            st.session_state[key] = baseline.get(product, KEEP_CURRENT)
-        name_col, choice_col, stats_col = st.columns([2.2, 1.5, 2.2])
-        with name_col:
-            st.markdown(f"**{product}**")
-            st.caption(f"Current: {row['Current Factory']} · Alternative: {row['Best Geographic Factory']}")
-        with choice_col:
-            selections[product] = st.selectbox(
-                "Allocation choice",
-                [KEEP_CURRENT, USE_BEST_GEOGRAPHIC],
-                key=key,
-                label_visibility="collapsed",
+    preset = st.session_state.get("allocation_preset", "current")
+    defaults = CURRENT if preset == "current" else REFERENCE if preset == "reference" else NEAREST
+    input_assignments = pd.DataFrame({
+        "Product Name": PRODUCTS,
+        "Current Factory": [CURRENT[p] for p in PRODUCTS],
+        "Scenario Factory": [defaults[p] for p in PRODUCTS],
+        "Order Lines": matrix["Order Lines"].astype(int),
+        "Units": matrix["Units"].astype(int),
+    })
+    edited = st.data_editor(
+        input_assignments, key="allocation_editor", hide_index=True, use_container_width=True,
+        num_rows="fixed", disabled=["Product Name", "Current Factory", "Order Lines", "Units"],
+        column_config={
+            "Scenario Factory": st.column_config.SelectboxColumn(
+                "Choose proposed factory", options=FACTORIES, required=True,
+                help="All five factories can be selected for each product.",
             )
-        with stats_col:
-            st.caption(
-                f"{int(row['Order_Count']):,} orders · {int(row['Units']):,} units · "
-                f"{float(row['Potential Saving (km)']):,.2f} km estimated per order"
-            )
-        st.divider()
+        },
+    )
+    assignments = dict(zip(edited["Product Name"], edited["Scenario Factory"]))
 
+    route_has_values = any(
+        c in route.columns and route[c].notna().any()
+        for c in ["Average Road Distance (km)", "Average Freight Cost per Order Line", "Average Transit Time (days)"]
+    )
     try:
-        result, dynamic_workload, assignments = calculate_scenario(
-            recommendations, workload, current_distance, selections
+        metrics, workload, product_results = calculate_scenario(
+            matrix, assignments, FACTORIES,
+            capacity=capacity,
+            compatibility=compatibility,
+            route_data=route if route_has_values else None,
         )
-    except (ValueError, KeyError) as exc:
-        st.error(f"Scenario calculation failed: {exc}")
+    except Exception as exc:
+        st.error(f"Scenario validation failed: {exc}")
         st.stop()
 
-    st.markdown("### Your scenario results")
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Estimated distance reduction", f"{result['distance_reduction_pct']:.2f}%")
-    c2.metric("Estimated distance difference", fmt_km(result["estimated_distance_saved_km"]))
-    c3.metric("Orders assigned to alternatives", f"{result['reassigned_orders']:,.0f}")
-    c4.metric("Units reassigned", f"{result['reassigned_units']:,.0f}")
+    st.markdown("### Recalculated scenario")
+    saved = metrics["estimated_straight_line_distance_saved_km"]
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Current centroid distance", f"{metrics['current_straight_line_distance_km']:,.0f} km")
+    m2.metric("Selected centroid distance", f"{metrics['scenario_straight_line_distance_km']:,.0f} km")
+    m3.metric("Estimated distance reduction", f"{saved:,.0f} km", delta=f"{metrics['straight_line_distance_reduction_pct']:+.2f}%")
+    m4.metric("Products moved", f"{metrics['moved_products']} / 15")
+    m5, m6, m7 = st.columns(3)
+    m5.metric("Order-line records moved", f"{metrics['moved_order_lines']:,}")
+    m6.metric("Units moved", f"{metrics['moved_units']:,}")
+    m7.metric("Product assignments", f"{len(assignments)} / 15")
 
-    chart_df = pd.DataFrame({
-        "Allocation": ["Current", "Your scenario"],
-        "Estimated straight-line distance (km)": [
-            result["current_distance_km"], result["proposed_distance_km"]
-        ],
-    })
-    fig = px.bar(
-        chart_df, x="Allocation", y="Estimated straight-line distance (km)",
-        text_auto=",.0f", title="Current allocation vs your scenario",
+    st.plotly_chart(
+        px.bar(pd.DataFrame({
+            "Scenario": ["Current", "Selected"],
+            "Centroid Haversine distance (km)": [metrics["current_straight_line_distance_km"], metrics["scenario_straight_line_distance_km"]],
+        }), x="Scenario", y="Centroid Haversine distance (km)", text_auto=",.0f",
+             title="Current vs selected allocation — geographic estimate"),
+        use_container_width=True,
     )
-    fig.update_layout(xaxis_title="", yaxis_title="Estimated kilometres")
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.markdown("#### Product assignments")
-    assignment_view = assignments[[
-        "Product Name", "Current Factory", "Proposed Factory", "Scenario Assignment",
-        "Order_Count", "Units", "Estimated Distance Difference (km)",
+    st.markdown("#### Product-level effect")
+    product_view = product_results[[
+        "Product Name", "Current Factory", "Scenario Factory", "Order Lines", "Units",
+        "Current Avg Distance (km)", "Scenario Avg Distance (km)",
+        "Estimated Distance Change (km)", "Compatibility_Status",
     ]].copy()
-    assignment_view["Estimated Distance Difference (km)"] = assignment_view[
-        "Estimated Distance Difference (km)"
-    ].map(lambda x: f"{x:,.0f} km")
-    st.dataframe(assignment_view, use_container_width=True, hide_index=True)
+    st.dataframe(product_view.style.format({
+        "Current Avg Distance (km)": "{:.1f}", "Scenario Avg Distance (km)": "{:.1f}",
+        "Estimated Distance Change (km)": "{:+,.0f}",
+    }), use_container_width=True, hide_index=True)
+    st.caption("Positive distance change means a shorter estimate; negative means a longer estimate for the product's customer mix.")
 
-    st.markdown("#### Factory workload after your changes")
-    chart_workload = dynamic_workload.melt(
+    st.markdown("#### Factory workload")
+    workload_chart = workload.melt(
         id_vars="Factory", value_vars=["Current_Units", "Scenario_Units"],
-        var_name="Scenario", value_name="Assigned units",
+        var_name="Scenario", value_name="Units",
     )
-    chart_workload["Scenario"] = chart_workload["Scenario"].map({
-        "Current_Units": "Current", "Scenario_Units": "Your scenario"
-    })
-    fig = px.bar(
-        chart_workload, x="Factory", y="Assigned units", color="Scenario",
-        barmode="group", title="Factory workload: current vs your scenario",
-    )
-    fig.update_layout(xaxis_title="", yaxis_title="Units")
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(
-        dynamic_workload.rename(columns={
-            "Current_Orders": "Current orders", "Current_Units": "Current units",
-            "Scenario_Orders": "Scenario orders", "Scenario_Units": "Scenario units",
-        }),
-        use_container_width=True, hide_index=True,
-    )
-
-    if abs(result["estimated_distance_saved_km"] - metric("Total Distance Saved (km)")) < 0.01:
-        st.success("Your selections reproduce the submitted baseline scenario.")
-    st.warning(
-        "This is a geographic what-if screen, not an approved factory plan. Actual capacity "
-        "is missing for all five factories. Verify production capability, equipment, staffing, "
-        "product compatibility, inventory, transport rates and service constraints before use."
-    )
-
-with overview:
-    st.markdown("### Submitted controlled-scenario outcomes")
-    left, right = st.columns([1.15, 1])
-    with left:
-        outcomes = pd.DataFrame({
-            "Outcome": ["Lower estimated distance", "Higher estimated distance", "Retain current factory"],
-            "Records": [
-                metric("Records Benefiting"),
-                metric("Records with Increased Distance"),
-                metric("Records Retaining Current Factory"),
-            ],
-        })
-        fig = px.bar(outcomes, x="Outcome", y="Records", color="Outcome", text="Records", title="Order-line outcomes")
-        fig.update_layout(showlegend=False, xaxis_title="", yaxis_title="Order-line records")
-        st.plotly_chart(fig, use_container_width=True)
-    with right:
-        distance = pd.DataFrame({
-            "Allocation": ["Current", "Submitted proposal"],
-            "Estimated distance (km)": [
-                metric("Current Total Distance (km)"), metric("Proposed Total Distance (km)")
-            ],
-        })
-        fig = px.bar(distance, x="Allocation", y="Estimated distance (km)", text_auto=",.0f",
-                     title="Submitted aggregate estimate")
-        st.plotly_chart(fig, use_container_width=True)
-    a, b = st.columns(2)
-    a.metric("Scenario coverage", f"{metric('Reassignment Coverage (%)'):.2f}%")
-    b.metric("Records benefiting (% of full dataset)", f"{metric('Records Benefiting (%)'):.2f}%")
-    st.caption(
-        "The submitted scenario has 1,932 records with increased estimated distance. "
-        "These are original scenario figures, not the interactive selections above."
-    )
-
-with factory_tab:
-    st.markdown("### Submitted scenario: current vs proposed factory workload")
-    chart_data = workload.melt(
-        id_vars="Factory", value_vars=["Current_Units", "Proposed_Units"],
-        var_name="Scenario", value_name="Assigned units",
-    )
-    chart_data["Scenario"] = chart_data["Scenario"].map({
-        "Current_Units": "Current", "Proposed_Units": "Submitted proposal"
-    })
-    fig = px.bar(chart_data, x="Factory", y="Assigned units", color="Scenario",
-                 barmode="group", title="Assigned units by factory")
-    fig.update_layout(xaxis_title="", yaxis_title="Units")
-    st.plotly_chart(fig, use_container_width=True)
+    workload_chart["Scenario"] = workload_chart["Scenario"].map({"Current_Units": "Current", "Scenario_Units": "Selected"})
+    st.plotly_chart(px.bar(workload_chart, x="Factory", y="Units", color="Scenario", barmode="group",
+                           title="Units by factory — current vs selected"), use_container_width=True)
     st.dataframe(workload, use_container_width=True, hide_index=True)
-    if not capacity.empty:
-        st.markdown("### Capacity validation")
-        st.dataframe(capacity, use_container_width=True, hide_index=True)
-        st.warning(
-            "Actual capacity is unavailable for all five factories. The proposed workload "
-            "cannot be treated as operationally feasible."
-        )
 
-with recommendations_tab:
-    st.markdown("### Geographic screening recommendations")
-    columns = [
-        "Final_Rank", "Product Name", "Current Factory", "Best Geographic Factory",
-        "Improvement (%)", "Potential Saving (km)", "Order_Count", "Units",
-        "Recommendation_Priority",
-    ]
-    view = recommendations[[c for c in columns if c in recommendations.columns]].copy()
-    if "Improvement (%)" in view:
-        view["Improvement (%)"] = view["Improvement (%)"].map(lambda x: f"{x:.2f}%")
-    if "Potential Saving (km)" in view:
-        view["Potential Saving (km)"] = view["Potential Saving (km)"].map(lambda x: f"{x:,.2f} km")
-    st.dataframe(view, use_container_width=True, hide_index=True)
-    st.caption(
-        "Rankings are screening recommendations based on project-defined inputs. "
-        "Factory capacity, product compatibility and freight costs must be verified."
-    )
+    status = metrics["operational_screen_status"]
+    if status.startswith("Fails"):
+        st.error(status)
+    elif status.startswith("Passes"):
+        st.success(status)
+    else:
+        st.warning(status)
+    st.warning("A passing screen is not operational approval. Verify inventory, MOQ, quality, service levels and management sign-off.")
 
-with methodology:
-    st.markdown("### Analytical approach")
-    st.markdown(
-        """
-        1. Inspect the supplied order-line data and summarize its commercial profile.
-        2. Aggregate product demand, sales, units, gross profit and cost.
-        3. Use available customer coordinates and project-specified factory coordinates.
-        4. Estimate great-circle distance with the Haversine formula.
-        5. Compare the current allocation with a controlled reassignment scenario.
-        6. Use the five aggregate product recommendations to explore a limited what-if scenario.
-        """
+    if metrics["route_data_applied"]:
+        st.markdown("#### User-supplied operating estimates")
+        rc = st.columns(3)
+        rc[0].metric("Road-distance saving", f"{metrics['road_distance_saved_km']:,.0f} km")
+        if "freight_cost_change" in metrics:
+            rc[1].metric("Freight cost reduction", f"{metrics['freight_cost_change']:,.2f}")
+        if "transit_time_change_days" in metrics:
+            rc[2].metric("Weighted transit-time reduction", f"{metrics['transit_time_change_days']:+.2f} days")
+        st.caption("These are calculated only from user-supplied route/carrier data, not from the source order file.")
+    else:
+        st.info("Road distance, carrier cost and transit time remain unavailable until verified lane data is supplied for all relevant pairs.")
+
+    st.download_button("Download selected product-allocation results", product_results.to_csv(index=False).encode(),
+                       "nassau_selected_factory_allocation_results.csv", "text/csv")
+
+with product_tab:
+    st.markdown("### Distance comparison across all five factories")
+    product = st.selectbox("Choose a product", PRODUCTS)
+    row = matrix.loc[matrix["Product Name"].eq(product)].iloc[0]
+    compare = pd.DataFrame({
+        "Factory": FACTORIES,
+        "Average centroid distance (km)": [float(row[f"Avg Distance - {factory} (km)"]) for factory in FACTORIES],
+        "Total order-line distance (km)": [float(row[f"Total Distance - {factory} (km)"]) for factory in FACTORIES],
+    })
+    st.plotly_chart(px.bar(compare, x="Factory", y="Average centroid distance (km)", text_auto=".0f",
+                           title=f"{product}: average distance to each factory"), use_container_width=True)
+    st.dataframe(matrix, use_container_width=True, hide_index=True)
+    st.caption("Product-level aggregates only; customer names, IDs, addresses, postal codes and row-level coordinates are excluded.")
+
+with quality_tab:
+    st.markdown("### Date-quality review")
+    st.dataframe(date_quality, use_container_width=True, hide_index=True)
+    st.error(
+        "All 10,194 order-to-ship intervals are 904–1,642 days (mean 1,320.84 days). "
+        "No lead-time model, date-based performance claim or forecast is made. No replacement dates were invented."
     )
-    st.markdown("### Interactive simulator calculation")
-    st.markdown(
-        "For each product switched to its best geographic alternative, estimated distance "
-        "difference = Potential Saving (km) × Order_Count. These inputs reproduce the submitted "
-        "baseline total within CSV rounding. Only the two recorded factory choices are supported."
-    )
-    st.markdown("### Important limitations")
-    st.markdown(
-        """
-        - The public repository contains aggregate recommendation outputs, not the raw order-line data.
-        - Only five recommended products and their recorded best geographic alternatives are editable.
-        - The simulator does not calculate customer-level routes or arbitrary factory choices.
-        - Customer geocoding covers 655 locations: 632 postal-level matches and 23 city-level fallbacks.
-        - Order dates (2024–2025) and ship dates (2026–2030) produce implausible intervals of 904–1,642 days.
-          They are not used for valid lead-time prediction.
-        - Straight-line distance is not road or carrier-route distance.
-        - Factory locations and product-to-factory assignments are project assumptions requiring confirmation.
-        - Factory capacity, equipment, product compatibility, production cost and actual freight rates are unavailable.
-        - K-Means segmentation uses only 15 product-level observations and is exploratory.
-        """
-    )
-    st.markdown("### Submitted scenario figures")
-    st.dataframe(scenario, use_container_width=True, hide_index=True)
+    date_template = pd.DataFrame(columns=["Row ID", "Verified Order Date (YYYY-MM-DD)", "Verified Ship Date (YYYY-MM-DD)", "Correction Source"])
+    st.download_button("Download verified-date correction template", date_template.to_csv(index=False).encode(),
+                       "verified_date_correction_template.csv", "text/csv")
+    st.markdown("### Geocoding coverage")
+    st.dataframe(geo_coverage, use_container_width=True, hide_index=True)
+    st.caption("ZIP and FSA centroid positions represent postal areas, not exact delivery addresses.")
+    st.markdown("### Supplementary customer-level clustering")
+    st.write("Product-level K-Means uses only 15 observations and remains exploratory. This supplementary descriptive analysis groups 5,044 customer profiles; only its aggregate profile is published.")
+    c1, c2 = st.columns(2)
+    c1.metric("Customer profiles", "5,044")
+    c2.metric("K-Means silhouette (k=2)", f"{float(cluster_profile['Silhouette_Score_K2'].iloc[0]):.3f}")
+    st.plotly_chart(px.bar(cluster_profile, x="Customer_Cluster", y="Customers", text="Customers",
+                           title="Customer-level exploratory cluster sizes"), use_container_width=True)
+    st.dataframe(cluster_profile, use_container_width=True, hide_index=True)
+    st.caption("Features: log1p of order lines, unique orders, units, sales, gross profit and product diversity; StandardScaler; K-Means k=2, random_state=42, n_init=20. This is exploratory, not a validated customer classification policy.")
+
+with method_tab:
+    st.markdown("### Analytical workflow")
+    st.markdown("""
+    1. Validate 10,194 order-line records and distinguish them from 8,549 unique orders.
+    2. Map 631 distinct U.S. ZIP codes and 23 Canadian three-character FSAs to postal-area centroids.
+    3. Calculate Haversine distances from source location tuples to all five project-specified factories.
+    4. Aggregate order-line-weighted average and total distances for every product/factory pair (15 × 5 matrix).
+    5. Recalculate scenario distance and factory workload for all 15 product assignments.
+    6. Apply road distance, freight, transit, capacity, staffing, equipment and product-compatibility inputs only when supplied and sufficiently complete.
+    7. Keep lead-time analysis disabled until source dates are confirmed by an authoritative system.
+    8. Treat product-level clustering as exploratory; provide a supplementary 5,044-customer profile segmentation.
+    """)
+    st.markdown("### What the data can and cannot prove")
+    st.markdown("""
+    - Built-in distance is a postal-centroid Haversine estimate, not road/carrier distance.
+    - No actual freight rates or carrier transit times are present in the source file.
+    - Factory capacities, staff, equipment and product compatibility are unknown until validated input data are supplied.
+    - Source date intervals are invalid for lead-time analysis; dates are not silently corrected.
+    - The all-nearest-factory preset is a theoretical geographic benchmark, not an operational recommendation.
+    """)
+    st.markdown("### Recalculated project summary")
+    st.dataframe(project_summary, use_container_width=True, hide_index=True)
+    st.markdown("### Geocoding data provenance")
+    st.markdown("""
+    - U.S. ZIP centroids: [ReadyAPIs curated U.S. ZIP data](https://github.com/ReadyAPIs-com/curated-us-zips).
+    - Canadian FSA centroids: [bounspra/postalcodes-ca](https://github.com/bounspra/postalcodes-ca), CA.tsv postal-area centroids.
+    - Factory coordinates and current product/factory assignments are project-specified inputs that still require business verification.
+    """)
 
 st.divider()
-st.caption(
-    "Academic / internship case study · Preliminary decision support only · "
-    "Do not use the scenario as an implementation instruction without operational validation."
-)
+st.caption("Academic internship decision-support prototype · Geographic screening only · Validate operational and source-system inputs before implementation.")
