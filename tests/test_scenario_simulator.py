@@ -115,6 +115,69 @@ class ScenarioSimulatorTests(unittest.TestCase):
         self.assertIn("Not validated", metrics["operational_screen_status"])
         self.assertFalse(metrics["capacity_inputs_complete"])
 
+    def test_complete_road_freight_and_transit_inputs_are_used_independently(self):
+        pairs = pd.MultiIndex.from_product(
+            [self.matrix["Product Name"], FACTORIES], names=["Product Name", "Factory"]
+        ).to_frame(index=False)
+        pairs["Average Road Distance (km)"] = [100.0 + i for i in range(len(pairs))]
+        pairs["Average Freight Cost per Order Line"] = [10.0 + i for i in range(len(pairs))]
+        pairs["Freight Currency"] = "USD"
+        pairs["Average Transit Time (days)"] = [2.0 + (i % len(FACTORIES)) for i in range(len(pairs))]
+        pairs["Service Level"] = "Standard"
+        assignments = dict(self.assignments)
+        assignments[next(iter(assignments))] = FACTORIES[-1]
+        metrics, _, _ = calculate_scenario(
+            self.matrix, assignments, FACTORIES, route_data=pairs
+        )
+        self.assertTrue(metrics["road_distance_applied"])
+        self.assertTrue(metrics["freight_cost_applied"])
+        self.assertTrue(metrics["transit_time_applied"])
+        self.assertEqual(metrics["freight_currency"], "USD")
+
+    def test_missing_one_staff_requirement_does_not_pass_staffing_screen(self):
+        capacity = pd.DataFrame({
+            "Factory": FACTORIES,
+            "Available_Capacity_Units": [100000] * 5,
+            "Available_Staff_Hours": [100000] * 5,
+            "Capacity_Period": ["same planning window"] * 5,
+            "Planning_Period_Aligned": ["Yes"] * 5,
+            "Equipment_Status": ["Ready"] * 5,
+            "Staffing_Status": ["Ready"] * 5,
+            "Production_Capability_Confirmed": ["Yes"] * 5,
+        })
+        compatibility = pd.MultiIndex.from_product(
+            [self.matrix["Product Name"], FACTORIES], names=["Product Name", "Factory"]
+        ).to_frame(index=False)
+        compatibility["Compatible"] = "Yes"
+        compatibility["Equipment_Compatible"] = "Yes"
+        compatibility["Production_Capability_Confirmed"] = "Yes"
+        compatibility["Required_Staff_Hours"] = 1.0
+        first_product = self.matrix.iloc[0]["Product Name"]
+        current_factory = self.assignments[first_product]
+        compatibility.loc[
+            (compatibility["Product Name"] == first_product)
+            & (compatibility["Factory"] == current_factory), "Required_Staff_Hours"
+        ] = pd.NA
+        metrics, _, _ = calculate_scenario(
+            self.matrix, self.assignments, FACTORIES, capacity, compatibility
+        )
+        self.assertIn("Not validated", metrics["operational_screen_status"])
+        self.assertFalse(metrics["facility_readiness_inputs_complete"])
+
+    def test_mismatched_capacity_periods_are_not_accepted(self):
+        capacity = pd.read_csv(DATA / "factory_capacity_template.csv")
+        capacity["Available_Capacity_Units"] = 100000
+        capacity["Planning_Period_Aligned"] = "Yes"
+        capacity["Capacity_Period"] = capacity["Capacity_Period"].astype("object")
+        capacity.loc[0, "Capacity_Period"] = "monthly"
+        capacity.loc[1:, "Capacity_Period"] = "quarterly"
+        compatibility = pd.read_csv(DATA / "product_factory_compatibility_template.csv")
+        metrics, _, _ = calculate_scenario(
+            self.matrix, self.assignments, FACTORIES, capacity, compatibility
+        )
+        self.assertIn("Not validated", metrics["operational_screen_status"])
+        self.assertFalse(metrics["capacity_inputs_complete"])
+
     def test_aligned_capacity_breach_is_flagged(self):
         capacity = pd.DataFrame({
             "Factory": FACTORIES, "Available_Capacity_Units": [100, 100000, 100000, 100000, 100000],
