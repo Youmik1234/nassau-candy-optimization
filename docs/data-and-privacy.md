@@ -1,22 +1,28 @@
-# Data and Privacy
+# Data, Privacy and Reproducibility
 
-## Files included
+## Public repository contents
 
-The `data/processed/` directory contains small, aggregated project outputs required by the demonstration dashboard:
+The public repository contains only aggregate outputs needed by the dashboard:
+- Product-by-factory average and total distance matrix (15 products × 5 factories).
+- Product-level aggregate order lines, unique orders, units, sales, gross profit and cost.
+- Aggregate customer-cluster profiles only.
+- Date-quality and geocoding-coverage summaries.
+- Blank templates for capacity, compatibility, route/freight/transit data and verified dates.
 
-- `scenario_summary.csv` — scenario-level totals and rates.
-- `factory_workload_changes.csv` — aggregate factory workload comparison.
-- `factory_capacity_assessment.csv` — capacity validation status.
-- `top_recommendations.csv` — top five product-level geographic screening results.
+## Excluded source data
 
-These are derived, summarized outputs. They do not contain individual customer names, street addresses, or customer-level order records.
+The source CSV includes customer names, customer IDs, city/state/postal details and other order-level information. Raw order rows, personal identifiers, address details, postal codes, customer-level coordinates and individual customer cluster assignments are intentionally excluded from this public repository. Do not upload the raw CSV or intermediate geocoding tables to GitHub or a public dashboard.
 
-## Source dataset
+The dashboard downloads product/factory scenario aggregates, not customer-level or order-row extracts.
 
-The original order-line dataset is intentionally not included. It may contain customer-level or commercially sensitive information and was supplied for the internship analysis. To reproduce the underlying analysis, obtain permission to use the source data and store it locally at `data/raw/nassau_orders.csv`. The `data/raw/` directory is ignored by Git.
+## Coordinate precision
 
-Do not commit customer names, customer IDs, exact delivery addresses, postal codes tied to individuals, credentials, API keys, or confidential company information.
+U.S. ZIP codes and Canadian three-character FSAs are mapped to postal-area centroids. They are approximations and must not be presented as exact addresses, rooftop geocodes or delivery endpoints.
 
-## Geospatial inputs
+## Reproduction
 
-Factory coordinates and geocoding assumptions should be independently verified with the organization before operational use. This public repository does not publish the underlying customer-level geocoding table.
+The aggregate matrix was produced from the privately supplied order-line data and cited postal-area centroid lookups. Reproduction requires an authorized private copy of the source data and those lookup references.
+
+## Responsible use
+
+All scenarios are preliminary. Verify factory coordinates, current assignments, capacity, staff, equipment, compatibility, inventory, MOQ, quality, service level, route distances and freight costs with authorized data owners before operational use.

@@ -1,43 +1,73 @@
-# Methodology and Limitations
+# Nassau Candy: Updated Methodology and Limitations
 
-## Study design
+## What changed
 
-This repository presents an exploratory internship case study using an order-line dataset supplied for the Nassau Candy Distributor project. The goal is to screen potential product-to-factory allocation changes using recorded demand and customer geography.
+The simulator now supports all 15 products and all five factories. Every product can be assigned to any factory, with automatic recalculation.
 
-## Analysis workflow
+The engine calculates current and proposed aggregate straight-line distance from the complete product/factory matrix, weighted by order-line counts. It recalculates factory workloads in order-line records and units and checks that workload is conserved after reassignment.
 
-1. Inspect dataset dimensions, field names, data types, identifiers, totals, and date ranges.
-2. Summarize sales, units, gross profit, cost, products, and customers.
-3. Aggregate business measures to the product level.
-4. Explore K-Means segmentation on standardized product-level measures.
-5. Estimate geographic distance from available customer coordinates to five project-specified factory coordinates.
-6. Compare the current allocation with one controlled scenario that moves three products from Lot's O' Nuts to Secret Factory.
-7. Review record-level outcomes and the resulting factory workload shift.
+## Source data and scope
 
-## Distance measure
+- 10,194 order-line records; 8,549 unique order IDs (not the same as line count).
+- 5,044 customers, 15 products and five project-specified factory locations.
+- 38,654 units; sales $141,783.63; gross profit $93,442.80; cost $48,340.83.
+- 655 distinct customer-location tuples mapped to postal-area centroids: 631 U.S. ZIP codes and 23 Canadian three-character Forward Sortation Areas (FSAs). One U.S. ZIP appears in two source location tuples.
 
-The Haversine formula estimates great-circle distance between latitude/longitude points. It is useful for spatial screening but does not model road networks, carrier routes, borders, terrain, travel time, or shipment cost.
+Raw order rows, customer names, IDs, addresses, postal codes and row-level coordinates are excluded from this public repository.
 
-## Reported scenario
+## Geographic method
 
-The latest scenario summary records 10,194 order lines. It reassigns 5,692 lines; 3,760 have a lower estimated straight-line distance and 1,932 have a higher estimated distance. Aggregate estimated distance changes from approximately 20,468,008 km to 16,922,779 km, a modelled difference of approximately 3,545,229 km (17.32%).
+Each source customer-location tuple was mapped to a ZIP/FSA area centroid. The centroid was compared with each factory using the Haversine formula and Earth radius 6,371.0088 km. Distances were aggregated by product and factory, weighted by order-line counts.
 
-The difference is a sum of estimated straight-line distances across order-line records. It is not a measured reduction in truck kilometres, freight expenditure, delivery time, fuel, or emissions.
+This is a postal-area-centroid great-circle estimate. It is not a road distance, carrier route, travel time, shipment cost, fuel or emissions measure. Centroids are not exact delivery addresses. Factory coordinates and current product-to-factory mappings are project inputs requiring business confirmation.
 
-## Operational feasibility
+## Recalculated scenarios
 
-The scenario changes Secret Factory's assigned volume from 884 to 22,296 units (+21,412 units, approximately +2,422.17%). Actual capacity is missing for every factory. No implementation recommendation should be made until capacity, equipment, staffing, production capability, product compatibility, minimum order quantities, inventory, production cost, transport rates, route data, and service constraints are verified.
+| Scenario | Aggregate centroid-based distance | Estimated reduction vs current |
+|---|---:|---:|
+| Current assignments | 20,480,635.06 km | — |
+| Reference three-product scenario | 16,937,047.05 km | 17.30% |
+| Every product at its nearest centroid-based factory | 15,498,947.18 km | 24.32% |
 
-## Data-quality constraints
+The reference scenario moves three products from Lot's O' Nuts to Secret Factory: Wonka Bar -Scrumdiddlyumptious, Wonka Bar - Nutty Crunch Surprise and Wonka Bar - Fudge Mallows. It changes 5,692 order-line records and 21,412 units.
 
-- 655 customer locations were geocoded: 632 using postal-level information and 23 using city-level fallback.
-- City-centroid and broad postal-code matches are approximate.
-- Order dates fall in 2024–2025, while ship dates fall in 2026–2030.
-- Calculated date intervals range from 904 to 1,642 days, so the available dates are not suitable for reliable lead-time prediction.
-- The clustering analysis has 15 product-level observations and is exploratory. Saved and rerun cluster sizes differed, so cluster counts should not be reported until a single reproducible run is documented.
-- Factory locations and product-to-factory mappings are project-specified assumptions and require confirmation.
-- Project-defined ranking weights and scenario rules are screening choices, not validated optimization objectives.
+The all-nearest scenario is a theoretical geographic benchmark. It ignores factory capacity, equipment, staff, production capability, product compatibility, inventory, minimum order quantities, quality controls, service requirements and carrier costs. It is not an approved operating plan.
 
-## Interpretation
+These values replace earlier estimates produced using a different or less fully documented location calculation. Differences from historical presentation figures are expected because the postal-area centroid mapping and distance matrix have now been rebuilt consistently.
 
-Treat all geographic recommendations as candidates for further analysis. A full operational model should optimize a validated objective such as total logistics cost and service performance under real production, capacity, and distribution constraints.
+## Simulator and operational inputs
+
+The simulator supports all product/factory choices. It displays aggregate distance, per-product distance changes, order-line workload and units by factory. Optional inputs can include:
+- Factory capacity and staff-hour availability for a clearly stated planning period.
+- Equipment readiness and production capability.
+- Product/factory compatibility.
+- Road distance, freight cost and transit time from verified route/carrier sources.
+
+Inputs are blank or Unknown by default. Unknown values are never treated as feasible. Capacity is only compared when the user confirms that its planning period is aligned with the workload horizon. Road/freight/time measures are used only when current and selected lane coverage is complete. A passing screen is not business approval; inventory, MOQ, quality and service constraints still require validation.
+
+## Clustering
+
+Product-level K-Means uses only 15 product observations and remains exploratory. A supplementary K-Means analysis used 5,044 aggregated customer profiles with log1p-transformed order-line count, unique orders, units, sales, gross profit and product diversity; StandardScaler; and k=2, random_state=42, n_init=20. The resulting silhouette score is 0.5363. Only aggregate cluster profiles are published; no customer IDs or assignments are exposed. This remains exploratory, not a validated segmentation policy.
+
+## Date quality and lead-time analysis
+
+Order dates parse from 2024-01-02 to 2025-12-31; ship dates parse from 2026-06-30 to 2030-06-28. Every one of the 10,194 calculated intervals is 904–1,642 days (mean 1,320.84 days). These are not credible shipment lead times.
+
+No dates have been shifted, guessed or synthetically corrected. The application does not use these values for lead-time modelling, predictions, SLA claims or time-based recommendations. The correction template must be completed from an authoritative source system before date-derived analysis is reconsidered.
+
+## Remaining inputs needed for operational use
+
+1. Road/carrier route distance for each product/factory lane.
+2. Freight charges and their charging basis/currency.
+3. Actual or carrier-quoted transit times and the service level.
+4. Factory capacity, utilization and staffing for a defined planning horizon.
+5. Equipment readiness, product capability and product/factory compatibility.
+6. Inventory, production lead time, MOQ, quality and customer-service constraints.
+7. Corrected order, dispatch, ship and delivery timestamps from the source system.
+
+## Geocoding provenance
+
+- U.S. ZIP centroid reference: [ReadyAPIs curated U.S. ZIP dataset](https://github.com/ReadyAPIs-com/curated-us-zips).
+- Canadian FSA centroid reference: [bounspra/postalcodes-ca](https://github.com/bounspra/postalcodes-ca), using its CA.tsv postal-area centroid data.
+
+This project is a geographic screening and what-if decision-support prototype—not a fully constrained network optimizer.
