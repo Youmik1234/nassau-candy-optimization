@@ -5,7 +5,7 @@
 
 **Interactive supply-chain decision-support prototype built with Python, Haversine analysis, Plotly and Streamlit.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://covrfcna2t8vt8kwqczqjh.streamlit.app/)
+[![Verified Live Demo](https://img.shields.io/badge/Verified%20Live%20Demo-Render-46E3B7?logo=render&logoColor=white)](https://nassau-candy-optimization.onrender.com)
 [![Project checks](https://github.com/Youmik1234/nassau-candy-optimization/actions/workflows/tests.yml/badge.svg)](https://github.com/Youmik1234/nassau-candy-optimization/actions/workflows/tests.yml)
 
 </div>
