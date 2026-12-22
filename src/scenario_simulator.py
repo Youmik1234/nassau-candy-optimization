@@ -142,7 +142,7 @@ def calculate_scenario(
         workload["Available_Capacity_Units"], errors="coerce"
     ).astype(float)
     if "Planning_Period_Aligned" in workload.columns and "Capacity_Period" in workload.columns:
-        period_values = workload["Capacity_Period"].fillna("").astype(str).str.strip()
+        period_values = workload["Capacity_Period"].astype("string").fillna("").str.strip()
         one_shared_period = period_values.ne("").all() and period_values.nunique() == 1
         user_confirmed_alignment = workload["Planning_Period_Aligned"].fillna("Unknown").astype(str).str.strip().str.lower().isin(
             {"yes", "true", "1", "aligned"}

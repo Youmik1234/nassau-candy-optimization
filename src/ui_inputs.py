@@ -16,5 +16,6 @@ def prepare_text_columns(frame: pd.DataFrame, columns: Iterable[str]) -> pd.Data
     for column in columns:
         if column not in prepared.columns:
             raise ValueError(f"Editable text column is missing: {column}")
-        prepared[column] = prepared[column].fillna("").astype(str)
+        values = ["" if pd.isna(value) else str(value) for value in prepared[column]]
+        prepared[column] = pd.Series(values, index=prepared.index, dtype=object)
     return prepared
