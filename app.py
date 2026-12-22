@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data" / "processed"
 sys.path.insert(0, str(ROOT))
 from src.scenario_simulator import calculate_scenario  # noqa: E402
+from src.ui_inputs import prepare_text_columns  # noqa: E402
 
 st.set_page_config(page_title="Nassau Candy | Allocation Simulator", page_icon="🍫", layout="wide")
 st.markdown(
@@ -38,6 +39,17 @@ try:
 except Exception as exc:
     st.error(str(exc))
     st.stop()
+
+# CSV columns containing only blanks are inferred by pandas as float64.
+# Normalize intended text inputs before passing them to Streamlit data editors.
+capacity_template = prepare_text_columns(capacity_template, ["Capacity_Period"])
+compatibility_template = prepare_text_columns(
+    compatibility_template, ["Required_Equipment", "Validation_Source"]
+)
+route_template = prepare_text_columns(
+    route_template,
+    ["Freight Currency", "Service Level", "Source / Carrier Quote", "Quote Date"],
+)
 
 FACTORIES = [
     "Lot's O' Nuts", "Wicked Choccy's", "Sugar Shack", "Secret Factory", "The Other Factory"
@@ -101,6 +113,8 @@ with ops_tab:
             "Required_Staff_Hours": st.column_config.NumberColumn("Required staff hours", min_value=0, step=0.5),
             "Equipment_Compatible": st.column_config.SelectboxColumn("Required equipment available?", options=["Unknown", "Yes", "No"], required=True),
             "Production_Capability_Confirmed": st.column_config.SelectboxColumn("Product capability confirmed?", options=["Unknown", "Yes", "No"], required=True),
+            "Required_Equipment": st.column_config.TextColumn("Required equipment (optional)"),
+            "Validation_Source": st.column_config.TextColumn("Validation source / reference"),
         },
     )
     st.download_button("Download edited compatibility inputs", compatibility.to_csv(index=False).encode(),
@@ -120,6 +134,8 @@ with ops_tab:
             "Freight Currency": st.column_config.TextColumn("Freight currency (e.g. USD)"),
             "Average Transit Time (days)": st.column_config.NumberColumn("Transit time (days)", min_value=0, step=0.1),
             "Service Level": st.column_config.TextColumn("Service level (must be consistent)"),
+            "Source / Carrier Quote": st.column_config.TextColumn("Source / carrier quote"),
+            "Quote Date": st.column_config.TextColumn("Quote date (YYYY-MM-DD)"),
         },
     )
     st.download_button("Download road / freight / transit template", route.to_csv(index=False).encode(),
